@@ -3,29 +3,142 @@
   <POU Name="Test" Id="{b48fe353-a43c-460a-bd31-5cbc20fa1301}" SpecialFunc="None">
     <Declaration><![CDATA[PROGRAM Test
 VAR
-	State : INT := 0;
+    StartBatch : BOOL;
+    StopBatch : BOOL;
+    Active : BOOL;
+    Failed : BOOL;
+    Done : BOOL;
+    Step : INT;
+    FaultStep : INT;
+    allAuto : BOOL;
 END_VAR
 ]]></Declaration>
     <Implementation>
-      <ST><![CDATA[CASE State OF
-	1:  Global.Tank1.Filling.ParamFillLevel := 1.8;
-		Global.Tank1.Filling.Cmd.ManCtrl := TRUE;
-		Global.Tank1.Filling.Cmd.StartMan:= TRUE;
-		IF Global.Tank1.Filling.State.Done = TRUE THEN
-			State := 2;
-		END_IF
-	2: //...
-END_CASE
-]]></ST>
+      <ST><![CDATA[Active := (Step > 0) AND (Step < 90);
+allAuto := Global.Tank1.ValveFilling.State.AutCtrl AND Global.Tank1.ValveDraining.State.AutCtrl
+    AND Global.Tank1.Mixer.State.AutCtrl AND Global.Tank1.Heater.State.AutCtrl
+    AND Global.Tank1.Filling.State.AutCtrl AND Global.Tank1.Draining.State.AutCtrl
+    AND Global.Tank1.Mixing.State.AutCtrl AND Global.Tank1.Heating.State.AutCtrl;
+IF Active AND (StopBatch OR Global.Tank1.GlobalError OR NOT allAuto) THEN
+    Failed := NOT StopBatch;
+    IF Failed THEN
+        FaultStep := Step;
+    END_IF;
+    Step := 90;
+END_IF;
+
+CASE Step OF
+    0:
+        IF StartBatch THEN
+            Done := FALSE;
+            Failed := FALSE;
+            FaultStep := 0;
+            IF Global.Tank1.Filling.State.Idle AND Global.Tank1.Draining.State.Idle
+                AND Global.Tank1.Mixing.State.Idle AND Global.Tank1.Heating.State.Idle
+                AND NOT Global.Tank1.GlobalError
+                AND NOT Global.Tank1.ValveFilling.State.OpenOut AND NOT Global.Tank1.ValveDraining.State.OpenOut
+                AND NOT Global.Tank1.Mixer.State.RunOut AND NOT Global.Tank1.Heater.State.EnableOut
+                AND (Global.Tank1.Filling.ParamFillLevel > Global.Tank1.Draining.ParamDrainLevel)
+                AND (Global.Tank1.Filling.ParamFillLevel >= 0.10) THEN
+                Global.Tank1.ValveFilling.Cmd.AutCtrl := TRUE;
+                Global.Tank1.ValveDraining.Cmd.AutCtrl := TRUE;
+                Global.Tank1.Mixer.Cmd.AutCtrl := TRUE;
+                Global.Tank1.Heater.Cmd.AutCtrl := TRUE;
+                Global.Tank1.Filling.Cmd.AutCtrl := TRUE;
+                Global.Tank1.Draining.Cmd.AutCtrl := TRUE;
+                Global.Tank1.Mixing.Cmd.AutCtrl := TRUE;
+                Global.Tank1.Heating.Cmd.AutCtrl := TRUE;
+                Global.Tank1.Filling.Cmd.ResetDone := TRUE;
+                Global.Tank1.Draining.Cmd.ResetDone := TRUE;
+                Global.Tank1.Mixing.Cmd.ResetDone := TRUE;
+                Global.Tank1.Heating.Cmd.ResetDone := TRUE;
+                Step := 10;
+            ELSE
+                FaultStep := Step;
+                Failed := TRUE;
+            END_IF;
+        END_IF;
+    10:
+        IF Global.Tank1.Filling.State.AutCtrl AND Global.Tank1.ValveFilling.State.AutCtrl THEN
+            Global.Tank1.Filling.Cmd.StartAut := TRUE;
+            Step := 15;
+        ELSE
+            FaultStep := Step;
+            Failed := TRUE;
+            Step := 90;
+        END_IF;
+    15:
+        IF Global.Tank1.Filling.State.Running THEN
+            Step := 20;
+        ELSE
+            FaultStep := Step;
+            Failed := TRUE;
+            Step := 90;
+        END_IF;
+    20:
+        IF Global.Tank1.Filling.State.Done THEN
+            IF Global.Tank1.ValveFilling.State.Closed AND Global.Tank1.ValveDraining.State.Closed THEN
+                Global.Tank1.Mixing.Cmd.StartAut := TRUE;
+                Global.Tank1.Heating.Cmd.StartAut := TRUE;
+                Step := 25;
+            END_IF;
+        ELSIF NOT Global.Tank1.Filling.State.Running THEN
+            FaultStep := Step;
+            Failed := TRUE;
+            Step := 90;
+        END_IF;
+    25:
+        IF Global.Tank1.Mixing.State.Running AND Global.Tank1.Heating.State.Running THEN
+            Step := 30;
+        ELSE
+            FaultStep := Step;
+            Failed := TRUE;
+            Step := 90;
+        END_IF;
+    30:
+        IF Global.Tank1.Heating.State.Done AND Global.Tank1.Mixing.State.Done THEN
+            Global.Tank1.Draining.Cmd.StartAut := TRUE;
+            Step := 45;
+        ELSIF (NOT Global.Tank1.Heating.State.Done AND NOT Global.Tank1.Heating.State.Running)
+            OR (NOT Global.Tank1.Mixing.State.Running
+                AND (NOT Global.Tank1.Heating.State.Done OR NOT Global.Tank1.Mixing.State.Done)) THEN
+            FaultStep := Step;
+            Failed := TRUE;
+            Step := 90;
+        END_IF;
+    45:
+        IF Global.Tank1.Draining.State.Running THEN
+            Step := 50;
+        ELSE
+            FaultStep := Step;
+            Failed := TRUE;
+            Step := 90;
+        END_IF;
+    50:
+        IF Global.Tank1.Draining.State.Done THEN
+            IF Global.Tank1.ValveDraining.State.Closed THEN
+                Done := TRUE;
+                Step := 0;
+            END_IF;
+        ELSIF NOT Global.Tank1.Draining.State.Running THEN
+            FaultStep := Step;
+            Failed := TRUE;
+            Step := 90;
+        END_IF;
+    90:
+        Global.Tank1.Filling.Cmd.StopAut := TRUE;
+        Global.Tank1.Filling.Cmd.StopMan := TRUE;
+        Global.Tank1.Draining.Cmd.StopAut := TRUE;
+        Global.Tank1.Draining.Cmd.StopMan := TRUE;
+        Global.Tank1.Mixing.Cmd.StopAut := TRUE;
+        Global.Tank1.Mixing.Cmd.StopMan := TRUE;
+        Global.Tank1.Heating.Cmd.StopAut := TRUE;
+        Global.Tank1.Heating.Cmd.StopMan := TRUE;
+        Step := 0;
+END_CASE;
+StartBatch := FALSE;
+StopBatch := FALSE;
+Active := Step <> 0;]]></ST>
     </Implementation>
-    <LineIds Name="Test">
-      <LineId Id="9" Count="1" />
-      <LineId Id="14" Count="0" />
-      <LineId Id="12" Count="0" />
-      <LineId Id="16" Count="2" />
-      <LineId Id="15" Count="0" />
-      <LineId Id="11" Count="0" />
-      <LineId Id="7" Count="0" />
-    </LineIds>
   </POU>
 </TcPlcObject>
