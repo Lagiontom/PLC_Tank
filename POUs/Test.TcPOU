@@ -10,16 +10,40 @@ VAR
     Done : BOOL;
     Step : INT;
     FaultStep : INT;
+    KeepHeat : BOOL;
+    KeepMixing : BOOL;
+    AbortOutputs : BOOL;
     allAuto : BOOL;
+    valvesClosed : BOOL;
+    tempInBand : BOOL;
+    waitForStep : BOOL;
+    stepTimer : TON;
+    heatTimer : TON;
+    lastStep : INT;
 END_VAR
 ]]></Declaration>
     <Implementation>
-      <ST><![CDATA[Active := (Step > 0) AND (Step < 90);
+      <ST><![CDATA[
+Active := (Step > 0) AND (Step < 90);
 allAuto := Global.Tank1.ValveFilling.State.AutCtrl AND Global.Tank1.ValveDraining.State.AutCtrl
     AND Global.Tank1.Mixer.State.AutCtrl AND Global.Tank1.Heater.State.AutCtrl
     AND Global.Tank1.Filling.State.AutCtrl AND Global.Tank1.Draining.State.AutCtrl
     AND Global.Tank1.Mixing.State.AutCtrl AND Global.Tank1.Heating.State.AutCtrl;
-IF Active AND (StopBatch OR Global.Tank1.GlobalError OR NOT allAuto) THEN
+valvesClosed := Global.Tank1.ValveFilling.State.Closed AND Global.Tank1.ValveDraining.State.Closed;
+
+tempInBand := ABS(Global.Tank1.Heating.WaterTemp - Global.Tank1.Heater.ParamHeatingSetPointAutomat) <= 1.0;
+
+waitForStep := (Step <> 0) AND (Step <> 30);
+IF Step = 20 THEN
+    waitForStep := Global.Tank1.Filling.State.Done AND NOT valvesClosed;
+ELSIF Step = 50 THEN
+    waitForStep := Global.Tank1.Draining.State.Done AND NOT valvesClosed;
+END_IF;
+stepTimer(IN := (Step = lastStep) AND waitForStep, PT := T#20S);
+lastStep := Step;
+heatTimer(IN := (Step = 30) AND (NOT Global.Tank1.Heating.State.Done OR NOT tempInBand), PT := T#10M);
+
+IF Active AND (StopBatch OR Global.Tank1.GlobalError OR NOT allAuto OR stepTimer.Q OR heatTimer.Q) THEN
     Failed := NOT StopBatch;
     IF Failed THEN
         FaultStep := Step;
@@ -29,17 +53,21 @@ END_IF;
 
 CASE Step OF
     0:
-        IF StartBatch THEN
+        IF StartBatch AND NOT StopBatch THEN
             Done := FALSE;
             Failed := FALSE;
             FaultStep := 0;
             IF Global.Tank1.Filling.State.Idle AND Global.Tank1.Draining.State.Idle
                 AND Global.Tank1.Mixing.State.Idle AND Global.Tank1.Heating.State.Idle
-                AND NOT Global.Tank1.GlobalError
+                AND NOT Global.Tank1.GlobalError AND valvesClosed
                 AND NOT Global.Tank1.ValveFilling.State.OpenOut AND NOT Global.Tank1.ValveDraining.State.OpenOut
-                AND NOT Global.Tank1.Mixer.State.RunOut AND NOT Global.Tank1.Heater.State.EnableOut
+                AND NOT Global.Tank1.Mixer.State.Run AND NOT Global.Tank1.Mixer.State.RunOut
+                AND NOT Global.Tank1.Heater.State.EnableOut
                 AND (Global.Tank1.Filling.ParamFillLevel > Global.Tank1.Draining.ParamDrainLevel)
-                AND (Global.Tank1.Filling.ParamFillLevel >= 0.10) THEN
+                AND (Global.Tank1.Filling.ParamFillLevel >= Global.MixerMinLevel) AND (Global.Tank1.Filling.ParamFillLevel <= 1.90)
+                AND (Global.Tank1.Draining.ParamDrainLevel >= 0.0)
+                AND (Global.Tank1.Mixing.ParamTimeSec > 0)
+                AND (Global.Tank1.Heating.ParamReqTemp > 0.0) AND (Global.Tank1.Heating.ParamReqTemp <= 90.0) THEN
                 Global.Tank1.ValveFilling.Cmd.AutCtrl := TRUE;
                 Global.Tank1.ValveDraining.Cmd.AutCtrl := TRUE;
                 Global.Tank1.Mixer.Cmd.AutCtrl := TRUE;
@@ -54,21 +82,14 @@ CASE Step OF
                 Global.Tank1.Heating.Cmd.ResetDone := TRUE;
                 Step := 10;
             ELSE
-                FaultStep := Step;
                 Failed := TRUE;
             END_IF;
         END_IF;
     10:
-        IF Global.Tank1.Filling.State.AutCtrl AND Global.Tank1.ValveFilling.State.AutCtrl THEN
-            Global.Tank1.Filling.Cmd.StartAut := TRUE;
-            Step := 15;
-        ELSE
-            FaultStep := Step;
-            Failed := TRUE;
-            Step := 90;
-        END_IF;
+        Global.Tank1.Filling.Cmd.StartAut := TRUE;
+        Step := 15;
     15:
-        IF Global.Tank1.Filling.State.Running THEN
+        IF Global.Tank1.Filling.State.Running OR Global.Tank1.Filling.State.Done THEN
             Step := 20;
         ELSE
             FaultStep := Step;
@@ -77,18 +98,23 @@ CASE Step OF
         END_IF;
     20:
         IF Global.Tank1.Filling.State.Done THEN
-            IF Global.Tank1.ValveFilling.State.Closed AND Global.Tank1.ValveDraining.State.Closed THEN
+            IF valvesClosed THEN
                 Global.Tank1.Mixing.Cmd.StartAut := TRUE;
-                Global.Tank1.Heating.Cmd.StartAut := TRUE;
-                Step := 25;
+                Step := 22;
             END_IF;
         ELSIF NOT Global.Tank1.Filling.State.Running THEN
             FaultStep := Step;
             Failed := TRUE;
             Step := 90;
         END_IF;
+    22:
+        IF Global.Tank1.Mixer.State.Run THEN
+            Global.Tank1.Heating.Cmd.StartAut := TRUE;
+            Step := 25;
+        END_IF;
     25:
-        IF Global.Tank1.Mixing.State.Running AND Global.Tank1.Heating.State.Running THEN
+        IF Global.Tank1.Heating.State.Running
+            AND (Global.Tank1.Mixing.State.Running OR Global.Tank1.Mixing.State.Done) THEN
             Step := 30;
         ELSE
             FaultStep := Step;
@@ -96,18 +122,23 @@ CASE Step OF
             Step := 90;
         END_IF;
     30:
-        IF Global.Tank1.Heating.State.Done AND Global.Tank1.Mixing.State.Done THEN
-            Global.Tank1.Draining.Cmd.StartAut := TRUE;
-            Step := 45;
-        ELSIF (NOT Global.Tank1.Heating.State.Done AND NOT Global.Tank1.Heating.State.Running)
-            OR (NOT Global.Tank1.Mixing.State.Running
-                AND (NOT Global.Tank1.Heating.State.Done OR NOT Global.Tank1.Mixing.State.Done)) THEN
+        IF (NOT Global.Tank1.Heating.State.Done AND NOT Global.Tank1.Heating.State.Running)
+            OR (NOT Global.Tank1.Mixing.State.Done AND NOT Global.Tank1.Mixing.State.Running)
+            OR NOT Global.Tank1.Mixer.State.Run
+            OR (Global.Tank1.Heating.State.Done AND NOT Global.Tank1.Heater.State.EnableOut) THEN
             FaultStep := Step;
             Failed := TRUE;
             Step := 90;
+        ELSIF Global.Tank1.Heating.State.Done AND Global.Tank1.Mixing.State.Done AND tempInBand THEN
+            Step := 40;
+        END_IF;
+    40:
+        IF NOT Global.Tank1.Heater.State.EnableOut AND valvesClosed THEN
+            Global.Tank1.Draining.Cmd.StartAut := TRUE;
+            Step := 45;
         END_IF;
     45:
-        IF Global.Tank1.Draining.State.Running THEN
+        IF Global.Tank1.Draining.State.Running OR Global.Tank1.Draining.State.Done THEN
             Step := 50;
         ELSE
             FaultStep := Step;
@@ -116,7 +147,7 @@ CASE Step OF
         END_IF;
     50:
         IF Global.Tank1.Draining.State.Done THEN
-            IF Global.Tank1.ValveDraining.State.Closed THEN
+            IF valvesClosed THEN
                 Done := TRUE;
                 Step := 0;
             END_IF;
@@ -134,11 +165,21 @@ CASE Step OF
         Global.Tank1.Mixing.Cmd.StopMan := TRUE;
         Global.Tank1.Heating.Cmd.StopAut := TRUE;
         Global.Tank1.Heating.Cmd.StopMan := TRUE;
-        Step := 0;
+        Step := 91;
+    91:
+        IF valvesClosed OR stepTimer.Q THEN
+            Step := 0;
+        END_IF;
 END_CASE;
+
 StartBatch := FALSE;
 StopBatch := FALSE;
-Active := Step <> 0;]]></ST>
+Active := (Step > 0) AND (Step < 90);
+KeepHeat := (Step = 25) OR (Step = 30);
+// During draining, keep mixing only until the mixer first stops.
+KeepMixing := (Step >= 22) AND ((Step <= 40) OR ((Step <= 50) AND Global.doMixerStart));
+AbortOutputs := (Step = 90) OR (Step = 91);
+]]></ST>
     </Implementation>
   </POU>
 </TcPlcObject>

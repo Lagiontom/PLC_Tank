@@ -3,40 +3,71 @@
   <POU Name="Heating" Id="{67bfd793-3f9c-4f6b-ac3b-8ac7d5e1f5d7}" SpecialFunc="None">
     <Declaration><![CDATA[FUNCTION_BLOCK Heating
 VAR_INPUT
-	diEnabled : BOOL;
-	iSecImp : BOOL;
-    iHasLiquid : BOOL;
+    diEnabled : BOOL;
+    iSecImp : BOOL;
+    iPermit : BOOL;
+    iReady : BOOL;
+    iKeepWarm : BOOL;
 END_VAR
 VAR_OUTPUT
-	doEnabled : BOOL;
+    doEnabled : BOOL;
+    Holding : BOOL;
 END_VAR
 VAR_IN_OUT
-	HeatingPhase : TPhaseHeating;
-	Heater : THeater;
+    HeatingPhase : TPhaseHeating;
+    Heater : THeater;
 END_VAR
 VAR
-	control : PhaseControl;
-    inBand : TON;
+    control : PhaseControl;
+    ready : BOOL;
+    wasRunning : BOOL;
+    targetTemp : REAL;
+    targetValid : BOOL;
+    waitForPermit : TON;
+    runTimeout : TON;
 END_VAR
 ]]></Declaration>
     <Implementation>
-      <ST><![CDATA[inBand(IN := HeatingPhase.State.Running AND Heater.State.EnableOut
-    AND (ABS(HeatingPhase.WaterTemp - HeatingPhase.ParamReqTemp) <= 1.0), PT := T#10S);
+      <ST><![CDATA[
+wasRunning := HeatingPhase.State.Running;
+targetValid := (HeatingPhase.ParamReqTemp > 0.0) AND (HeatingPhase.ParamReqTemp <= 90.0);
+waitForPermit(IN := wasRunning AND NOT iPermit, PT := T#20S);
+runTimeout(IN := wasRunning, PT := T#10M);
+ready := diEnabled AND iReady AND NOT runTimeout.Q AND Heater.State.AutCtrl AND NOT Heater.State.GenErr
+    AND (iPermit OR (HeatingPhase.State.AutCtrl AND NOT Heater.State.EnableOut AND NOT waitForPermit.Q));
 
+IF NOT iPermit OR NOT ready OR HeatingPhase.Cmd.ResetDone OR HeatingPhase.Cmd.StopMan
+    OR HeatingPhase.Cmd.StopAut
+    OR (HeatingPhase.State.ManCtrl AND HeatingPhase.Cmd.AutCtrl)
+    OR (HeatingPhase.State.AutCtrl AND (HeatingPhase.Cmd.ManCtrl OR NOT iKeepWarm)) THEN
+    Holding := FALSE;
+END_IF;
+
+Heater.ThresholdTimer(IN := ready AND iPermit AND wasRunning AND Heater.State.EnableOut
+    AND (ABS(HeatingPhase.WaterTemp - targetTemp) <= 1.0), PT := T#10S);
 control(
-    ready := diEnabled AND iHasLiquid AND Heater.State.AutCtrl AND NOT Heater.State.GenErr
-        AND (HeatingPhase.ParamReqTemp > 0.0) AND (HeatingPhase.ParamReqTemp <= 90.0),
-    complete := inBand.Q,
+    ready := ready AND (targetValid OR wasRunning OR HeatingPhase.State.Paused),
+    complete := Heater.ThresholdTimer.Q,
     Cmd := HeatingPhase.Cmd,
     State := HeatingPhase.State);
 
+IF HeatingPhase.State.Running THEN
+    Holding := FALSE;
+    IF control.Started THEN
+        targetTemp := HeatingPhase.ParamReqTemp;
+    END_IF;
+ELSIF wasRunning AND HeatingPhase.State.Done THEN
+    Holding := HeatingPhase.State.ManCtrl OR iKeepWarm;
+END_IF;
+
 HeatingPhase.fTime := 0;
 IF HeatingPhase.State.Running THEN
-    HeatingPhase.fTime := DINT_TO_INT(TIME_TO_DINT(inBand.ET) / 1000);
+    HeatingPhase.fTime := DINT_TO_INT(TIME_TO_DINT(Heater.ThresholdTimer.ET) / 1000);
 END_IF;
-Heater.ParamHeatingSetPointAutomat := HeatingPhase.ParamReqTemp;
-Heater.Cmd.Req2RunAutCtrl := HeatingPhase.State.Running;
-doEnabled := diEnabled;]]></ST>
+Heater.ParamHeatingSetPointAutomat := targetTemp;
+Heater.Cmd.Req2RunAutCtrl := HeatingPhase.State.Running OR Holding;
+doEnabled := diEnabled;
+]]></ST>
     </Implementation>
   </POU>
 </TcPlcObject>

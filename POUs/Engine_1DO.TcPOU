@@ -6,6 +6,7 @@ VAR_INPUT
 	iRunning : BOOL;
 	iError : BOOL;
 	iSecImp : BOOL;
+    iPermit : BOOL;
 END_VAR
 VAR_OUTPUT
 	oRun : BOOL;
@@ -42,7 +43,7 @@ IF ioEngStruct.Cmd.ResetSUF THEN
     ioEngStruct.State.StartUpFail := FALSE;
 END_IF;
 ioEngStruct.State.GenErr := ioEngStruct.State.Err OR ioEngStruct.State.StartUpFail;
-IF ioEngStruct.State.GenErr OR ioEngStruct.Cmd.ResetSUF THEN
+IF NOT iPermit OR ioEngStruct.State.GenErr OR ioEngStruct.Cmd.ResetSUF THEN
     ioEngStruct.State.RunOut := FALSE;
 ELSIF ioEngStruct.State.AutCtrl THEN
     ioEngStruct.State.RunOut := ioEngStruct.Cmd.Req2RunAutCtrl;
@@ -62,8 +63,8 @@ IF ioEngStruct.StartupFailTimer.Q THEN
     ioEngStruct.State.RunOut := FALSE;
 END_IF;
 
-ioEngStruct.State.MayRun := ioEngStruct.State.ManCtrl AND NOT ioEngStruct.State.GenErr;
-ioEngStruct.State.MayAutoRun := ioEngStruct.State.AutCtrl AND NOT ioEngStruct.State.GenErr;
+ioEngStruct.State.MayRun := ioEngStruct.State.ManCtrl AND iPermit AND NOT ioEngStruct.State.GenErr;
+ioEngStruct.State.MayAutoRun := ioEngStruct.State.AutCtrl AND iPermit AND NOT ioEngStruct.State.GenErr;
 ioEngStruct.State.StateInt := SEL(iRunning, Global.Stop, Global.Running);
 IF ioEngStruct.State.GenErr THEN
     ioEngStruct.State.StateInt := SEL(iRunning, Global.Err, Global.RunningAndError);

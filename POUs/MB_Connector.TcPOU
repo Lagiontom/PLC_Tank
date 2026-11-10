@@ -36,6 +36,12 @@ VAR
 	mbw_coils_execute: BOOL;
 	mbw_coils_errid	: UDINT;
 	
+    transfer : INT;
+    wasBusy : ARRAY [0..3] OF BOOL;
+    finished : ARRAY [0..3] OF BOOL;
+    good : ARRAY [0..3] OF BOOL;
+    stale : ARRAY [0..3] OF TON;
+    sendOutputs : BOOL;
 END_VAR
 ]]></Declaration>
     <Implementation>
@@ -47,10 +53,19 @@ fbReadRegs.cbLength := SIZEOF(mb_regs);
 fbReadRegs.pDestAddr := ADR(mb_regs);
 fbReadRegs.nUnitID := mb_unitid;
 fbReadRegs.tTimeout := T#5S;
+wasBusy[0] := mb_regs_busy;
 mb_regs_execute := NOT mb_regs_busy AND NOT mb_regs_execute;
 fbReadRegs(bExecute := mb_regs_execute, 
 		   bBusy => mb_regs_busy, bError => mb_regs_error, 
 		   nErrId => mb_regs_errid);
+finished[0] := (wasBusy[0] OR mb_regs_execute) AND NOT mb_regs_busy;
+IF finished[0] THEN
+    good[0] := NOT mb_regs_error AND (fbReadRegs.cbRead = 8);
+    IF good[0] THEN
+        Global.aiWaterLevel := mb_regs[0];
+        Global.aiWaterTemp := mb_regs[2];
+    END_IF;
+END_IF;
 
 fbReadInps.sIPAddr := mb_ipaddr;
 fbReadInps.nTCPPort := mb_port;
@@ -60,22 +75,27 @@ fbReadInps.cbLength := SIZEOF(mb_inps);
 fbReadInps.pDestAddr := ADR(mb_inps);
 fbReadInps.nUnitID := mb_unitid;
 fbReadInps.tTimeout := T#5S;
+wasBusy[1] := mb_inps_busy;
 mb_inps_execute := NOT mb_inps_busy AND NOT mb_inps_execute;
 fbReadInps(bExecute := mb_inps_execute, 
 	bBusy => mb_inps_busy, bError => mb_inps_error, nErrId => mb_inps_errid);
 
-Global.diValveFillOpen := mb_inps[0].0;
-Global.diValveFillClose := mb_inps[0].1;
-Global.diValveFillError := mb_inps[0].2;
-Global.diValveDrainOpen := mb_inps[0].3;
-Global.diValveDrainClose := mb_inps[0].4;
-Global.diValveDrainError := mb_inps[0].5;
-Global.diMixerRun := mb_inps[0].6;
-Global.diMixerError := mb_inps[0].7;
+finished[1] := (wasBusy[1] OR mb_inps_execute) AND NOT mb_inps_busy;
+IF finished[1] THEN
+    good[1] := NOT mb_inps_error AND (fbReadInps.cbRead = 4);
+    IF good[1] THEN
+        Global.diValveFillOpen := mb_inps[0].0;
+        Global.diValveFillClose := mb_inps[0].1;
+        Global.diValveFillError := mb_inps[0].2;
+        Global.diValveDrainOpen := mb_inps[0].3;
+        Global.diValveDrainClose := mb_inps[0].4;
+        Global.diValveDrainError := mb_inps[0].5;
+        Global.diMixerRun := mb_inps[0].6;
+        Global.diMixerError := mb_inps[0].7;
+    END_IF;
+END_IF;
 
-Global.aiWaterLevel := mb_regs[0];
-Global.aiWaterTemp := mb_regs[2];
-
+sendOutputs := Global.SimCommOk AND good[0] AND good[1];
 fbWriteRegs.sIPAddr := mb_ipaddr;
 fbWriteRegs.nTCPPort := mb_port;
 fbWriteRegs.nQuantity := 4;
@@ -84,13 +104,18 @@ fbWriteRegs.cbLength := SIZEOF(mbw_regs);
 fbWriteRegs.pSrcAddr := ADR(mbw_regs);
 fbWriteRegs.nUnitID := mb_unitid;
 fbWriteRegs.tTimeout := T#5S;
+wasBusy[2] := mbw_regs_busy;
 mbw_regs_execute := NOT mbw_regs_busy AND NOT mbw_regs_execute;
 IF mbw_regs_execute THEN
-	mbw_regs[0] := Global.aoReqPowerOfHeating;
+	mbw_regs[0] := SEL(sendOutputs, WORD#0, Global.aoReqPowerOfHeating);
 END_IF;
 fbWriteRegs(bExecute := mbw_regs_execute, 
 		   bBusy => mbw_regs_busy, bError => mbw_regs_error, 
 		   nErrId => mbw_regs_errid);
+finished[2] := (wasBusy[2] OR mbw_regs_execute) AND NOT mbw_regs_busy;
+IF finished[2] THEN
+    good[2] := NOT mbw_regs_error;
+END_IF;
 
 fbWriteCoils.sIPAddr := mb_ipaddr;
 fbWriteCoils.nTCPPort := mb_port;
@@ -100,17 +125,32 @@ fbWriteCoils.cbLength := SIZEOF(mbw_coils);
 fbWriteCoils.pSrcAddr := ADR(mbw_coils);
 fbWriteCoils.nUnitID := mb_unitid;
 fbWriteCoils.tTimeout := T#5S;
+wasBusy[3] := mbw_coils_busy;
 mbw_coils_execute := NOT mbw_coils_busy AND NOT mbw_coils_execute;
 IF mbw_coils_execute THEN
-	mbw_coils[0].0 := Global.doValveFillOpen;
-	mbw_coils[0].1 := Global.doValveFillClose;
-	mbw_coils[0].2 := Global.doValveDrainOpen;
-	mbw_coils[0].3 := Global.doValveDrainClose;
-	mbw_coils[0].4 := Global.doMixerStart;
-	mbw_coils[0].5 := Global.doHeatingEnable;
+    sendOutputs := sendOutputs AND good[2];
+	mbw_coils[0].0 := sendOutputs AND Global.doValveFillOpen;
+	mbw_coils[0].1 := NOT sendOutputs OR Global.doValveFillClose;
+	mbw_coils[0].2 := sendOutputs AND Global.doValveDrainOpen;
+	mbw_coils[0].3 := NOT sendOutputs OR Global.doValveDrainClose;
+	mbw_coils[0].4 := sendOutputs AND Global.doMixerStart;
+	mbw_coils[0].5 := sendOutputs AND Global.doHeatingEnable;
 END_IF;
 fbWriteCoils(bExecute := mbw_coils_execute, 
 	bBusy => mbw_coils_busy, bError => mbw_coils_error, nErrId => mbw_coils_errid);
+finished[3] := (wasBusy[3] OR mbw_coils_execute) AND NOT mbw_coils_busy;
+IF finished[3] THEN
+    good[3] := NOT mbw_coils_error;
+END_IF;
+
+Global.SimCommOk := TRUE;
+FOR transfer := 0 TO 3 DO
+    stale[transfer](IN := NOT (finished[transfer] AND good[transfer]), PT := T#2S);
+    IF stale[transfer].Q THEN
+        good[transfer] := FALSE;
+    END_IF;
+    Global.SimCommOk := Global.SimCommOk AND good[transfer];
+END_FOR;
 ]]></ST>
     </Implementation>
   </POU>

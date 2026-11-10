@@ -5,6 +5,7 @@
 VAR_INPUT
 	diEnabled : BOOL;
 	iSecImp : BOOL;
+    iKeepMixing : BOOL;
 END_VAR
 VAR_OUTPUT
 	doEnabled : BOOL;
@@ -17,26 +18,30 @@ VAR
     control : PhaseControl;
     second : R_TRIG;
     wasIdle : BOOL;
+    targetTime : INT;
 END_VAR
 ]]></Declaration>
     <Implementation>
       <ST><![CDATA[second(CLK := iSecImp);
 wasIdle := NOT MixingPhase.State.Running AND NOT MixingPhase.State.Paused;
-IF MixingPhase.State.Running AND MixerEng.State.Run AND second.Q THEN
+IF MixingPhase.State.Running AND MixerEng.State.Run AND second.Q
+    AND (MixingPhase.ElapsedTimeSec < targetTime) THEN
     MixingPhase.ElapsedTimeSec := MixingPhase.ElapsedTimeSec + 1;
 END_IF;
 
 control(
     ready := diEnabled AND MixerEng.State.AutCtrl AND NOT MixerEng.State.GenErr
-        AND (MixingPhase.ParamTimeSec > 0),
-    complete := MixingPhase.ElapsedTimeSec >= MixingPhase.ParamTimeSec,
+        AND ((MixingPhase.ParamTimeSec > 0) OR NOT wasIdle),
+    complete := NOT wasIdle AND (MixingPhase.ElapsedTimeSec >= targetTime),
     Cmd := MixingPhase.Cmd,
     State := MixingPhase.State);
 
-IF wasIdle AND MixingPhase.State.Running THEN
+IF control.Started THEN
+    targetTime := MixingPhase.ParamTimeSec;
     MixingPhase.ElapsedTimeSec := 0;
 END_IF;
-MixerEng.Cmd.Req2RunAutCtrl := MixingPhase.State.Running;
+MixerEng.Cmd.Req2RunAutCtrl := MixingPhase.State.Running
+    OR (diEnabled AND iKeepMixing AND MixingPhase.State.Done);
 doEnabled := diEnabled;]]></ST>
     </Implementation>
   </POU>

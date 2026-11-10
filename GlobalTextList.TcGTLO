@@ -195,11 +195,31 @@
               <v n="TextDefault">"Cil: %.1f °C"</v>
               <l n="LanguageTexts" t="ArrayList" />
             </o>
+            <o>
+              <v n="TextID">"839"</v>
+              <v n="TextDefault">"Davka hotova"</v>
+              <l n="LanguageTexts" t="ArrayList" />
+            </o>
+            <o>
+              <v n="TextID">"840"</v>
+              <v n="TextDefault">"Udrzuje"</v>
+              <l n="LanguageTexts" t="ArrayList" />
+            </o>
+            <o>
+              <v n="TextID">"838"</v>
+              <v n="TextDefault">"Sim online"</v>
+              <l n="LanguageTexts" t="ArrayList" />
+            </o>
+            <o>
+              <v n="TextID">"841"</v>
+              <v n="TextDefault">"Zmenit"</v>
+              <l n="LanguageTexts" t="ArrayList" />
+            </o>
           </l>
           <l n="Languages" t="ArrayList" />
-          <v n="GuidInit">{a1983701-2098-4074-b650-a195ef1bb6fc}</v>
-          <v n="GuidReInit">{089feb1c-ee13-45bf-9282-c342e51fa6d4}</v>
-          <v n="GuidExitX">{24918a1b-11ea-4b55-a636-f65bc28af0da}</v>
+          <v n="GuidInit">{c30a90a8-2df7-4695-9562-c417c0c2ad0b}</v>
+          <v n="GuidReInit">{db3f5757-ffeb-443a-8546-472510bcb169}</v>
+          <v n="GuidExitX">{fa3b0651-1c88-4a97-8b1d-4c1ebdff515b}</v>
         </o>
       </Data>
       <TypeList>

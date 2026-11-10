@@ -7,6 +7,9 @@ VAR_INPUT
 	iClose : BOOL;
 	iError : BOOL;
 	iSecImp : BOOL;
+    iCommOk : BOOL;
+    iOpenPermit : BOOL;
+    iForceClose : BOOL;
 END_VAR
 VAR_OUTPUT
 	oOpen : BOOL;
@@ -46,7 +49,10 @@ ioValStruct.State.GenErr := ioValStruct.State.Err OR ioValStruct.State.StartupFa
 {endregion}
 
 {region "Commands"}
-IF ioValStruct.State.GenErr OR ioValStruct.Cmd.ResetSUF THEN
+IF NOT iCommOk OR iForceClose THEN
+    ioValStruct.State.OpenOut := FALSE;
+    ioValStruct.State.CloseOut := TRUE;
+ELSIF ioValStruct.State.GenErr OR ioValStruct.Cmd.ResetSUF THEN
     ioValStruct.State.OpenOut := FALSE;
     ioValStruct.State.CloseOut := FALSE;
 ELSIF ioValStruct.State.AutCtrl THEN
@@ -58,9 +64,13 @@ ELSIF ioValStruct.Cmd.StopMan THEN
 ELSIF ioValStruct.Cmd.CloseMan THEN
     ioValStruct.State.OpenOut := FALSE;
     ioValStruct.State.CloseOut := TRUE;
-ELSIF ioValStruct.Cmd.OpenMan THEN
+ELSIF ioValStruct.Cmd.OpenMan AND iOpenPermit THEN
     ioValStruct.State.OpenOut := TRUE;
     ioValStruct.State.CloseOut := FALSE;
+END_IF;
+IF ioValStruct.State.OpenOut AND NOT iOpenPermit THEN
+    ioValStruct.State.OpenOut := FALSE;
+    ioValStruct.State.CloseOut := TRUE;
 END_IF;
 ioValStruct.Cmd.OpenMan := FALSE;
 ioValStruct.Cmd.CloseMan := FALSE;
@@ -69,8 +79,8 @@ ioValStruct.Cmd.ResetSUF := FALSE;
 {endregion}
 
 {region "Timeout"}
-ioValStruct.OpenFailTimer(IN := ioValStruct.State.OpenOut AND NOT iOpen, PT := ioValStruct.Time2Open);
-ioValStruct.CloseFailTimer(IN := ioValStruct.State.CloseOut AND NOT iClose, PT := ioValStruct.Time2Open);
+ioValStruct.OpenFailTimer(IN := iCommOk AND ioValStruct.State.OpenOut AND NOT iOpen, PT := ioValStruct.Time2Open);
+ioValStruct.CloseFailTimer(IN := iCommOk AND ioValStruct.State.CloseOut AND NOT iClose, PT := ioValStruct.Time2Open);
 IF ioValStruct.OpenFailTimer.Q OR ioValStruct.CloseFailTimer.Q THEN
     ioValStruct.State.StartupFail := TRUE;
     ioValStruct.State.GenErr := TRUE;
@@ -78,8 +88,8 @@ IF ioValStruct.OpenFailTimer.Q OR ioValStruct.CloseFailTimer.Q THEN
     ioValStruct.State.CloseOut := FALSE;
 END_IF;
 
-ioValStruct.State.MayRun := ioValStruct.State.ManCtrl AND NOT ioValStruct.State.GenErr;
-ioValStruct.State.MayAutoRun := ioValStruct.State.AutCtrl AND NOT ioValStruct.State.GenErr;
+ioValStruct.State.MayRun := ioValStruct.State.ManCtrl AND iCommOk AND NOT ioValStruct.State.GenErr;
+ioValStruct.State.MayAutoRun := ioValStruct.State.AutCtrl AND iCommOk AND NOT ioValStruct.State.GenErr;
 oOpen := ioValStruct.State.OpenOut;
 oClose := ioValStruct.State.CloseOut;
 {endregion}

@@ -14,18 +14,48 @@ VAR_IN_OUT
 END_VAR
 VAR
     control : PhaseControl;
+    targetLevel : REAL;
+    goal : REAL;
+    goalValid : BOOL;
+    active : BOOL;
+    reachedGoal : BOOL;
+    emptyDrainTimer : TON;
+    runTimeout : TON;
 END_VAR
 ]]></Declaration>
     <Implementation>
-      <ST><![CDATA[control(
+      <ST><![CDATA[active := DrainingPhase.State.Running OR DrainingPhase.State.Paused;
+goal := DrainingPhase.ParamDrainLevel;
+IF active THEN
+    goal := targetLevel;
+END_IF;
+goalValid := (goal >= 0.0) AND (goal <= 2.0);
+
+// At a zero target, keep the valve open long enough to empty the tank below the simulator sensor resolution.
+emptyDrainTimer(IN := diEnabled AND DrainingPhase.State.Running AND DrainingValve.State.Open
+    AND (goal = 0.0) AND (DrainingPhase.WaterLevel <= 0.03), PT := T#15S);
+
+IF NOT active THEN
+    reachedGoal := (goal > 0.0) AND (DrainingPhase.WaterLevel <= goal);
+ELSIF DrainingPhase.State.Running THEN
+    reachedGoal := reachedGoal OR emptyDrainTimer.Q
+        OR ((goal > 0.0) AND (DrainingPhase.WaterLevel <= goal));
+END_IF;
+
+runTimeout(IN := DrainingPhase.State.Running, PT := T#10M);
+
+control(
     ready := diEnabled AND DrainingValve.State.AutCtrl AND NOT DrainingValve.State.GenErr
-        AND (DrainingPhase.ParamDrainLevel >= 0.0) AND (DrainingPhase.ParamDrainLevel <= 2.0),
-    complete := DrainingPhase.WaterLevel <= DrainingPhase.ParamDrainLevel,
+        AND goalValid AND NOT runTimeout.Q,
+    complete := reachedGoal AND DrainingValve.State.Closed AND NOT DrainingValve.State.OpenOut,
     Cmd := DrainingPhase.Cmd,
     State := DrainingPhase.State);
 
-DrainingValve.Cmd.Req2OpenAut := DrainingPhase.State.Running;
-DrainingValve.Cmd.Req2CloseAut := NOT DrainingPhase.State.Running;
+IF control.Started THEN
+    targetLevel := goal;
+END_IF;
+DrainingValve.Cmd.Req2OpenAut := DrainingPhase.State.Running AND NOT reachedGoal;
+DrainingValve.Cmd.Req2CloseAut := NOT DrainingValve.Cmd.Req2OpenAut;
 doEnabled := diEnabled;]]></ST>
     </Implementation>
   </POU>

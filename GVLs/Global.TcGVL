@@ -7,13 +7,15 @@ VAR_GLOBAL
     {attribute 'OPC.UA.DA.StructuredType' := '1'}
     Tank1 : TTank := (
         Filling := (ParamFillLevel := 1.0),
-        Draining := (ParamDrainLevel := 0.1),
+        Draining := (ParamDrainLevel := 0.0),
         Mixing := (ParamTimeSec := 120),
         Heating := (ParamReqTemp := 60.0),
         Heater := (ParamHeatingPowerManual := 20.0));
 	
 
 	secImp : BOOL;
+    SimCommOk : BOOL;
+    rFillLevelMax : REAL := 1.90;
 	
 	diMixerRun : BOOL;
 	diMixerError : BOOL;
@@ -39,6 +41,7 @@ VAR_GLOBAL
 END_VAR
 
 VAR_GLOBAL CONSTANT
+    MixerMinLevel : REAL := 0.70;
 	Running : INT := 0;
 	Stop : INT := 1;
 	RunningAndError : INT := 2;

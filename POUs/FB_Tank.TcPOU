@@ -14,6 +14,10 @@ VAR_INPUT
 	aiWaterLevel : WORD;
 	aiWaterTemp : WORD;
 	iSecImp : BOOL;
+    iCommOk : BOOL;
+    iKeepHeat : BOOL;
+    iKeepMixing : BOOL;
+    iAbort : BOOL;
 END_VAR
 
 VAR_OUTPUT
@@ -46,44 +50,87 @@ VAR
 	RawToEng_2: RawToEng;
 	EngToRaw_1: EngToRaw;
     hasLiquid : BOOL;
+    mixPermit : BOOL;
+    levelOk : BOOL;
+    hasLevelSample : BOOL;
+    tempOk : BOOL;
+    fillClosed : BOOL;
+    drainClosed : BOOL;
+    heatPermit : BOOL;
+    heatReady : BOOL;
+    valvesMayOpen : BOOL;
     validLevelRaw : WORD;
     displayLevel : REAL;
     displayTemp : REAL;
 END_VAR
 ]]></Declaration>
     <Implementation>
-      <ST><![CDATA[// Sim may send full scale when level noise goes below zero.
-IF (aiWaterLevel <> 27648) OR (TankData.Filling.WaterLevel >= 1.90) THEN
+      <ST><![CDATA[tempOk := aiWaterTemp <= 27648;
+// Sim can report full scale when the level is empty.
+IF NOT iCommOk OR (aiWaterLevel > 27648) THEN
+    hasLevelSample := FALSE;
+ELSIF aiWaterLevel <> 27648 THEN
+    validLevelRaw := aiWaterLevel;
+    hasLevelSample := TRUE;
+ELSIF hasLevelSample AND (validLevelRaw >= 26266) THEN
     validLevelRaw := aiWaterLevel;
 END_IF;
+levelOk := hasLevelSample;
 RawToEng_1(iEnabled := TRUE, wRawValue := validLevelRaw, AnalogConversion := WaterLevel,
     fScaledValue => TankData.Filling.WaterLevel);
 TankData.Draining.WaterLevel := TankData.Filling.WaterLevel;
 RawToEng_2(iEnabled := TRUE, wRawValue := aiWaterTemp, AnalogConversion := WaterTemp,
     fScaledValue => TankData.Heating.WaterTemp);
-hasLiquid := TankData.Filling.WaterLevel >= 0.10;
+hasLiquid := iCommOk AND levelOk AND (TankData.Filling.WaterLevel >= 0.10);
+mixPermit := hasLiquid AND NOT iAbort AND (TankData.Filling.WaterLevel >= Global.MixerMinLevel);
+fillClosed := diValveFill_Close AND NOT diValveFill_Open AND NOT diValveFill_Error
+    AND NOT TankData.ValveFilling.State.GenErr;
+drainClosed := diValveDrain_Close AND NOT diValveDrain_Open AND NOT diValveDrain_Error
+    AND NOT TankData.ValveDraining.State.GenErr;
+valvesMayOpen := NOT TankData.Heater.State.EnableOut AND NOT iAbort;
 displayLevel := displayLevel + 0.2 * (TankData.Filling.WaterLevel - displayLevel);
 displayTemp := displayTemp + 0.2 * (TankData.Heating.WaterTemp - displayTemp);
 
-FillingPhase(diEnabled := TRUE, FillingPhase := TankData.Filling, FillingValve := TankData.ValveFilling);
-DrainingPhase(diEnabled := TRUE, DrainingPhase := TankData.Draining, DrainingValve := TankData.ValveDraining);
-MixingPhase(diEnabled := hasLiquid, iSecImp := iSecImp, MixingPhase := TankData.Mixing, MixerEng := TankData.Mixer);
-HeatingPhase(diEnabled := TRUE, iSecImp := iSecImp, iHasLiquid := hasLiquid,
-    HeatingPhase := TankData.Heating, Heater := TankData.Heater);
+FillingPhase(diEnabled := iCommOk AND levelOk AND drainClosed AND valvesMayOpen
+    AND NOT TankData.Draining.State.Running AND NOT doValveDrain_Open,
+    FillingPhase := TankData.Filling, FillingValve := TankData.ValveFilling);
+DrainingPhase(diEnabled := iCommOk AND levelOk AND fillClosed AND valvesMayOpen
+    AND NOT TankData.Filling.State.Running AND NOT doValveFill_Open,
+    DrainingPhase := TankData.Draining, DrainingValve := TankData.ValveDraining);
+MixingPhase(diEnabled := mixPermit AND NOT diMixer_Error,
+    iSecImp := iSecImp, iKeepMixing := iKeepMixing OR TankData.Heating.State.Running
+        OR (TankData.Heating.State.ManCtrl AND (TankData.Heating.State.Paused OR HeatingPhase.Holding)),
+    MixingPhase := TankData.Mixing, MixerEng := TankData.Mixer);
 
 ValveFillCm(iOpen := diValveFill_Open, iClose := diValveFill_Close, iError := diValveFill_Error,
-    iSecImp := iSecImp, ioValStruct := TankData.ValveFilling, oOpen => doValveFill_Open, oClose => doValveFill_Close);
+    iSecImp := iSecImp, iCommOk := iCommOk,
+    iForceClose := iAbort OR (iCommOk AND (NOT levelOk OR (TankData.Filling.WaterLevel >= 1.95))),
+    iOpenPermit := levelOk AND drainClosed AND valvesMayOpen AND NOT doValveDrain_Open
+        AND NOT TankData.Draining.State.Running AND (TankData.Filling.WaterLevel < 1.95),
+    ioValStruct := TankData.ValveFilling, oOpen => doValveFill_Open, oClose => doValveFill_Close);
 ValveDrainCm(iOpen := diValveDrain_Open, iClose := diValveDrain_Close, iError := diValveDrain_Error,
-    iSecImp := iSecImp, ioValStruct := TankData.ValveDraining, oOpen => doValveDrain_Open, oClose => doValveDrain_Close);
+    iSecImp := iSecImp, iCommOk := iCommOk, iForceClose := iAbort OR (iCommOk AND NOT levelOk),
+    iOpenPermit := levelOk AND fillClosed AND valvesMayOpen AND NOT doValveFill_Open
+        AND NOT TankData.Filling.State.Running,
+    ioValStruct := TankData.ValveDraining, oOpen => doValveDrain_Open, oClose => doValveDrain_Close);
 MixerCm(iRunning := diMixer_Running, iError := diMixer_Error, iSecImp := iSecImp,
-    ioEngStruct := TankData.Mixer, oRun => doMixer_Start);
+    iPermit := mixPermit, ioEngStruct := TankData.Mixer, oRun => doMixer_Start);
+
+heatReady := hasLiquid AND tempOk AND NOT iAbort AND NOT doValveFill_Open AND NOT doValveDrain_Open
+    AND NOT TankData.ValveFilling.State.GenErr AND NOT TankData.ValveDraining.State.GenErr
+    AND NOT TankData.Filling.State.Running AND NOT TankData.Draining.State.Running;
+heatPermit := heatReady AND fillClosed AND drainClosed
+    AND ((TankData.Heating.WaterTemp < 40.0) OR (diMixer_Running AND NOT TankData.Mixer.State.GenErr));
+HeatingPhase(diEnabled := iCommOk, iSecImp := iSecImp, iPermit := heatPermit, iReady := heatReady,
+    iKeepWarm := iKeepHeat OR (TankData.Mixing.State.AutCtrl AND TankData.Mixing.State.Running),
+    HeatingPhase := TankData.Heating, Heater := TankData.Heater);
 HeaterCm(iWaterTemp := TankData.Heating.WaterTemp, ioHeatStruct := TankData.Heater,
-    iPermit := hasLiquid AND ((TankData.Heating.WaterTemp < 40.0) OR (diMixer_Running AND NOT TankData.Mixer.State.GenErr)),
-    oHeaterEnable => doHeatingEnable);
+    iPermit := heatPermit, oHeaterEnable => doHeatingEnable);
 EngToRaw_1(iEnabled := TRUE, fScaledValue := TankData.Heater.State.HeatingOut,
     AnalogConversion := ReqOutputPower, wRawValue => aoReqPowerOfHeating);
 
-TankData.GlobalError := TankData.ValveFilling.State.GenErr OR TankData.ValveDraining.State.GenErr
+TankData.GlobalError := NOT iCommOk OR NOT levelOk OR NOT tempOk
+    OR TankData.ValveFilling.State.GenErr OR TankData.ValveDraining.State.GenErr
     OR TankData.Mixer.State.GenErr OR TankData.Heater.State.GenErr;]]></ST>
     </Implementation>
   </POU>

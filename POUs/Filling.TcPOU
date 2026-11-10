@@ -14,18 +14,42 @@ VAR_IN_OUT
 END_VAR
 VAR
     control : PhaseControl;
+    targetLevel : REAL;
+    goal : REAL;
+    goalValid : BOOL;
+    active : BOOL;
+    reachedGoal : BOOL;
+    runTimeout : TON;
 END_VAR
 ]]></Declaration>
     <Implementation>
-      <ST><![CDATA[control(
+      <ST><![CDATA[active := FillingPhase.State.Running OR FillingPhase.State.Paused;
+goal := FillingPhase.ParamFillLevel;
+IF active THEN
+    goal := targetLevel;
+END_IF;
+goalValid := (goal >= 0.0) AND (goal <= 1.90);
+
+IF NOT active THEN
+    reachedGoal := FillingPhase.WaterLevel >= goal;
+ELSIF FillingPhase.State.Running THEN
+    reachedGoal := reachedGoal OR (FillingPhase.WaterLevel >= goal);
+END_IF;
+
+runTimeout(IN := FillingPhase.State.Running, PT := T#10M);
+
+control(
     ready := diEnabled AND FillingValve.State.AutCtrl AND NOT FillingValve.State.GenErr
-        AND (FillingPhase.ParamFillLevel >= 0.0) AND (FillingPhase.ParamFillLevel <= 2.0),
-    complete := FillingPhase.WaterLevel >= FillingPhase.ParamFillLevel,
+        AND goalValid AND NOT runTimeout.Q,
+    complete := reachedGoal AND FillingValve.State.Closed AND NOT FillingValve.State.OpenOut,
     Cmd := FillingPhase.Cmd,
     State := FillingPhase.State);
 
-FillingValve.Cmd.Req2OpenAut := FillingPhase.State.Running;
-FillingValve.Cmd.Req2CloseAut := NOT FillingPhase.State.Running;
+IF control.Started THEN
+    targetLevel := goal;
+END_IF;
+FillingValve.Cmd.Req2OpenAut := FillingPhase.State.Running AND NOT reachedGoal;
+FillingValve.Cmd.Req2CloseAut := NOT FillingValve.Cmd.Req2OpenAut;
 doEnabled := diEnabled;]]></ST>
     </Implementation>
   </POU>

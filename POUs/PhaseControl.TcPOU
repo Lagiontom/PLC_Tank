@@ -6,6 +6,9 @@ VAR_INPUT
     ready : BOOL;
     complete : BOOL;
 END_VAR
+VAR_OUTPUT
+    Started : BOOL;
+END_VAR
 VAR_IN_OUT
     Cmd : TPhaseCmd;
     State : TPhaseState;
@@ -15,7 +18,8 @@ VAR
 END_VAR
 ]]></Declaration>
     <Implementation>
-      <ST><![CDATA[IF Cmd.ManCtrl OR (NOT State.AutCtrl AND NOT Cmd.AutCtrl) THEN
+      <ST><![CDATA[Started := FALSE;
+IF Cmd.ManCtrl OR (NOT State.AutCtrl AND NOT Cmd.AutCtrl) THEN
     modeChanged := State.AutCtrl;
     State.ManCtrl := TRUE;
     State.AutCtrl := FALSE;
@@ -25,7 +29,8 @@ ELSE
     State.AutCtrl := TRUE;
 END_IF;
 
-IF Cmd.ResetDone THEN
+IF Cmd.ResetDone OR modeChanged OR (State.ManCtrl AND Cmd.StopMan)
+    OR (State.AutCtrl AND Cmd.StopAut) THEN
     State.Done := FALSE;
 END_IF;
 
@@ -43,11 +48,13 @@ ELSIF State.Running THEN
 ELSIF State.Paused THEN
     IF State.ManCtrl AND Cmd.ResumeMan THEN
         State.Paused := FALSE;
-        State.Running := TRUE;
+        State.Done := complete;
+        State.Running := NOT complete;
     END_IF;
 ELSIF (State.ManCtrl AND Cmd.StartMan) OR (State.AutCtrl AND Cmd.StartAut) THEN
-    State.Done := FALSE;
-    State.Running := TRUE;
+    State.Done := complete;
+    State.Running := NOT complete;
+    Started := TRUE;
 END_IF;
 
 State.Idle := NOT State.Running AND NOT State.Paused;
