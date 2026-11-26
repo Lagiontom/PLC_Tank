@@ -5,6 +5,7 @@
 VAR_INPUT
     ready : BOOL;
     complete : BOOL;
+    keepRunningOnBatchStop : BOOL;
 END_VAR
 VAR_OUTPUT
     Started : BOOL;
@@ -15,11 +16,12 @@ VAR_IN_OUT
 END_VAR
 VAR
     modeChanged : BOOL;
+    stopRequested : BOOL;
 END_VAR
 ]]></Declaration>
     <Implementation>
       <ST><![CDATA[Started := FALSE;
-IF Cmd.ManCtrl OR (NOT State.AutCtrl AND NOT Cmd.AutCtrl) THEN
+IF NOT Global.BatchModeLocked AND (Cmd.ManCtrl OR (NOT State.AutCtrl AND NOT Cmd.AutCtrl)) THEN
     modeChanged := State.AutCtrl;
     State.ManCtrl := TRUE;
     State.AutCtrl := FALSE;
@@ -29,12 +31,13 @@ ELSE
     State.AutCtrl := TRUE;
 END_IF;
 
-IF Cmd.ResetDone OR modeChanged OR (State.ManCtrl AND Cmd.StopMan)
-    OR (State.AutCtrl AND Cmd.StopAut) THEN
+stopRequested := (Global.BatchStopping AND NOT keepRunningOnBatchStop)
+    OR (NOT Global.BatchModeLocked AND ((State.ManCtrl AND Cmd.StopMan) OR (State.AutCtrl AND Cmd.StopAut)));
+IF Cmd.ResetDone OR modeChanged OR stopRequested THEN
     State.Done := FALSE;
 END_IF;
 
-IF NOT ready OR modeChanged OR (State.ManCtrl AND Cmd.StopMan) OR (State.AutCtrl AND Cmd.StopAut) THEN
+IF NOT ready OR modeChanged OR stopRequested THEN
     State.Running := FALSE;
     State.Paused := FALSE;
 ELSIF State.Running THEN

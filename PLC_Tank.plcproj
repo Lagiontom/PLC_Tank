@@ -118,6 +118,9 @@
     <Compile Include="POUs\Test.TcPOU">
       <SubType>Code</SubType>
     </Compile>
+    <Compile Include="POUs\ValidateTankLevel.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
     <Compile Include="POUs\Valve_2DO.TcPOU">
       <SubType>Code</SubType>
     </Compile>

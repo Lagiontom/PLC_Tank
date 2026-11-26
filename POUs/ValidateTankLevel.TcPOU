@@ -1,0 +1,30 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.13">
+  <POU Name="ValidateTankLevel" Id="{97d91022-ac29-4c30-9212-7159174f79a5}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK ValidateTankLevel
+VAR_INPUT
+    iCommOk : BOOL;
+    aiWaterLevel : WORD;
+END_VAR
+VAR_OUTPUT
+    oLevelOk : BOOL;
+END_VAR
+VAR_IN_OUT
+    validLevelRaw : WORD;
+    hasLevelSample : BOOL;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// Sim can report full scale when the level is empty.
+IF NOT iCommOk OR (aiWaterLevel > 27648) THEN
+    hasLevelSample := FALSE;
+ELSIF aiWaterLevel <> 27648 THEN
+    validLevelRaw := aiWaterLevel;
+    hasLevelSample := TRUE;
+ELSIF hasLevelSample AND (validLevelRaw >= 26266) THEN
+    validLevelRaw := aiWaterLevel;
+END_IF;
+oLevelOk := hasLevelSample;]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

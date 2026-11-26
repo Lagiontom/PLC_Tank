@@ -8,6 +8,7 @@ VAR_INPUT
     iPermit : BOOL;
     iReady : BOOL;
     iKeepWarm : BOOL;
+    iHoldSeconds : INT;
 END_VAR
 VAR_OUTPUT
     doEnabled : BOOL;
@@ -21,7 +22,10 @@ VAR
     control : PhaseControl;
     ready : BOOL;
     wasRunning : BOOL;
+    requestedTemp : REAL;
+    holdSeconds : INT;
     targetTemp : REAL;
+    targetHoldTime : TIME;
     targetValid : BOOL;
     waitForPermit : TON;
     runTimeout : TON;
@@ -30,21 +34,28 @@ END_VAR
     <Implementation>
       <ST><![CDATA[
 wasRunning := HeatingPhase.State.Running;
-targetValid := (HeatingPhase.ParamReqTemp > 0.0) AND (HeatingPhase.ParamReqTemp <= 90.0);
+requestedTemp := HeatingPhase.ParamReqTemp;
+holdSeconds := iHoldSeconds;
+IF Global.BatchModeLocked THEN
+    requestedTemp := Global.BatchHeatTemp;
+    holdSeconds := Global.BatchHeatHoldSec;
+END_IF;
+targetValid := (requestedTemp > 0.0) AND (requestedTemp <= 90.0) AND (holdSeconds > 0);
 waitForPermit(IN := wasRunning AND NOT iPermit, PT := T#20S);
-runTimeout(IN := wasRunning, PT := T#10M);
+runTimeout(IN := wasRunning, PT := T#10M + targetHoldTime);
 ready := diEnabled AND iReady AND NOT runTimeout.Q AND Heater.State.AutCtrl AND NOT Heater.State.GenErr
     AND (iPermit OR (HeatingPhase.State.AutCtrl AND NOT Heater.State.EnableOut AND NOT waitForPermit.Q));
 
-IF NOT iPermit OR NOT ready OR HeatingPhase.Cmd.ResetDone OR HeatingPhase.Cmd.StopMan
-    OR HeatingPhase.Cmd.StopAut
-    OR (HeatingPhase.State.ManCtrl AND HeatingPhase.Cmd.AutCtrl)
-    OR (HeatingPhase.State.AutCtrl AND (HeatingPhase.Cmd.ManCtrl OR NOT iKeepWarm)) THEN
+IF NOT iPermit OR NOT ready OR Global.BatchStopping OR HeatingPhase.Cmd.ResetDone
+    OR (NOT Global.BatchModeLocked AND (HeatingPhase.Cmd.StopMan OR HeatingPhase.Cmd.StopAut
+        OR (HeatingPhase.State.ManCtrl AND HeatingPhase.Cmd.AutCtrl)
+        OR (HeatingPhase.State.AutCtrl AND HeatingPhase.Cmd.ManCtrl)))
+    OR (HeatingPhase.State.AutCtrl AND NOT iKeepWarm) THEN
     Holding := FALSE;
 END_IF;
 
 Heater.ThresholdTimer(IN := ready AND iPermit AND wasRunning AND Heater.State.EnableOut
-    AND (ABS(HeatingPhase.WaterTemp - targetTemp) <= 1.0), PT := T#10S);
+    AND (ABS(HeatingPhase.WaterTemp - targetTemp) <= 1.0), PT := targetHoldTime);
 control(
     ready := ready AND (targetValid OR wasRunning OR HeatingPhase.State.Paused),
     complete := Heater.ThresholdTimer.Q,
@@ -54,15 +65,19 @@ control(
 IF HeatingPhase.State.Running THEN
     Holding := FALSE;
     IF control.Started THEN
-        targetTemp := HeatingPhase.ParamReqTemp;
+        targetTemp := requestedTemp;
+        targetHoldTime := DINT_TO_TIME(INT_TO_DINT(holdSeconds) * 1000);
     END_IF;
 ELSIF wasRunning AND HeatingPhase.State.Done THEN
     Holding := HeatingPhase.State.ManCtrl OR iKeepWarm;
 END_IF;
 
-HeatingPhase.fTime := 0;
-IF HeatingPhase.State.Running THEN
+IF HeatingPhase.State.Done THEN
+    HeatingPhase.fTime := DINT_TO_INT(TIME_TO_DINT(targetHoldTime) / 1000);
+ELSIF HeatingPhase.State.Running THEN
     HeatingPhase.fTime := DINT_TO_INT(TIME_TO_DINT(Heater.ThresholdTimer.ET) / 1000);
+ELSE
+    HeatingPhase.fTime := 0;
 END_IF;
 Heater.ParamHeatingSetPointAutomat := targetTemp;
 Heater.Cmd.Req2RunAutCtrl := HeatingPhase.State.Running OR Holding;

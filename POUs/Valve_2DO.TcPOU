@@ -23,7 +23,8 @@ END_VAR
 ]]></Declaration>
     <Implementation>
       <ST><![CDATA[{region "Mode"}
-IF ioValStruct.Cmd.ManCtrl OR (NOT ioValStruct.State.AutCtrl AND NOT ioValStruct.Cmd.AutCtrl) THEN
+IF NOT Global.BatchModeLocked
+    AND (ioValStruct.Cmd.ManCtrl OR (NOT ioValStruct.State.AutCtrl AND NOT ioValStruct.Cmd.AutCtrl)) THEN
     IF NOT ioValStruct.State.ManCtrl THEN
         ioValStruct.State.OpenOut := FALSE;
         ioValStruct.State.CloseOut := FALSE;

@@ -28,6 +28,8 @@ END_VAR
 goal := DrainingPhase.ParamDrainLevel;
 IF active THEN
     goal := targetLevel;
+ELSIF Global.BatchModeLocked THEN
+    goal := Global.BatchDrainLevel;
 END_IF;
 goalValid := (goal >= 0.0) AND (goal <= 2.0);
 

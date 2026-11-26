@@ -6,6 +6,9 @@ VAR_INPUT
 	diEnabled : BOOL;
 	iSecImp : BOOL;
     iKeepMixing : BOOL;
+    iHeatRequested : BOOL;
+    iTempValid : BOOL;
+    iWaterTemp : REAL;
 END_VAR
 VAR_OUTPUT
 	doEnabled : BOOL;
@@ -17,31 +20,43 @@ END_VAR
 VAR
     control : PhaseControl;
     second : R_TRIG;
-    wasIdle : BOOL;
-    targetTime : INT;
+    thermalRun : BOOL;
+    automaticPhase : BOOL;
 END_VAR
 ]]></Declaration>
     <Implementation>
       <ST><![CDATA[second(CLK := iSecImp);
-wasIdle := NOT MixingPhase.State.Running AND NOT MixingPhase.State.Paused;
-IF MixingPhase.State.Running AND MixerEng.State.Run AND second.Q
-    AND (MixingPhase.ElapsedTimeSec < targetTime) THEN
-    MixingPhase.ElapsedTimeSec := MixingPhase.ElapsedTimeSec + 1;
+
+IF Global.BatchModeLocked THEN
+    thermalRun := iKeepMixing;
+ELSIF iHeatRequested THEN
+    thermalRun := TRUE;
+ELSIF iTempValid AND (iWaterTemp < Global.MixerStopTemp) THEN
+    thermalRun := FALSE;
+END_IF;
+
+automaticPhase := Global.BatchModeLocked
+    OR (NOT MixingPhase.Cmd.ManCtrl AND (MixingPhase.State.AutCtrl OR MixingPhase.Cmd.AutCtrl));
+IF automaticPhase THEN
+    MixingPhase.Cmd.StartAut := thermalRun;
 END_IF;
 
 control(
-    ready := diEnabled AND MixerEng.State.AutCtrl AND NOT MixerEng.State.GenErr
-        AND ((MixingPhase.ParamTimeSec > 0) OR NOT wasIdle),
-    complete := NOT wasIdle AND (MixingPhase.ElapsedTimeSec >= targetTime),
+    ready := diEnabled AND MixerEng.State.AutCtrl AND NOT MixerEng.State.GenErr,
+    complete := automaticPhase AND NOT thermalRun,
+    keepRunningOnBatchStop := thermalRun,
     Cmd := MixingPhase.Cmd,
     State := MixingPhase.State);
 
 IF control.Started THEN
-    targetTime := MixingPhase.ParamTimeSec;
     MixingPhase.ElapsedTimeSec := 0;
+ELSIF MixingPhase.State.Running AND MixerEng.State.Run AND second.Q
+    AND (MixingPhase.ElapsedTimeSec < 32767) THEN
+    MixingPhase.ElapsedTimeSec := MixingPhase.ElapsedTimeSec + 1;
 END_IF;
-MixerEng.Cmd.Req2RunAutCtrl := MixingPhase.State.Running
-    OR (diEnabled AND iKeepMixing AND MixingPhase.State.Done);
+
+MixerEng.Cmd.Req2RunAutCtrl := diEnabled
+    AND (thermalRun OR (MixingPhase.State.ManCtrl AND MixingPhase.State.Running));
 doEnabled := diEnabled;]]></ST>
     </Implementation>
   </POU>

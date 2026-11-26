@@ -215,11 +215,31 @@
               <v n="TextDefault">"Zmenit"</v>
               <l n="LanguageTexts" t="ArrayList" />
             </o>
+            <o>
+              <v n="TextID">"842"</v>
+              <v n="TextDefault">"Výdrž: %d s"</v>
+              <l n="LanguageTexts" t="ArrayList" />
+            </o>
+            <o>
+              <v n="TextID">"843"</v>
+              <v n="TextDefault">"Přepnout vše do automatu"</v>
+              <l n="LanguageTexts" t="ArrayList" />
+            </o>
+            <o>
+              <v n="TextID">"844"</v>
+              <v n="TextDefault">"Pokračovat"</v>
+              <l n="LanguageTexts" t="ArrayList" />
+            </o>
+            <o>
+              <v n="TextID">"845"</v>
+              <v n="TextDefault">"%s"</v>
+              <l n="LanguageTexts" t="ArrayList" />
+            </o>
           </l>
           <l n="Languages" t="ArrayList" />
-          <v n="GuidInit">{c30a90a8-2df7-4695-9562-c417c0c2ad0b}</v>
-          <v n="GuidReInit">{db3f5757-ffeb-443a-8546-472510bcb169}</v>
-          <v n="GuidExitX">{fa3b0651-1c88-4a97-8b1d-4c1ebdff515b}</v>
+          <v n="GuidInit">{a3598383-2039-49b5-807b-d2b38bb2cdb2}</v>
+          <v n="GuidReInit">{fca98089-cb69-4e8d-af7c-87fb4399ec64}</v>
+          <v n="GuidExitX">{5597421b-155b-4c7d-bbff-a1fa49549ec1}</v>
         </o>
       </Data>
       <TypeList>

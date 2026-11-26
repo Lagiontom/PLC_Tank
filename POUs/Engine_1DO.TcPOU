@@ -26,7 +26,8 @@ ELSIF ioEngStruct.RisingEdgeTrigger.Q AND iRunning THEN
     ioEngStruct.State.RT := ioEngStruct.State.RT + 1;
 END_IF;
 
-IF ioEngStruct.Cmd.ManCtrl OR (NOT ioEngStruct.State.AutCtrl AND NOT ioEngStruct.Cmd.AutCtrl) THEN
+IF NOT Global.BatchModeLocked
+    AND (ioEngStruct.Cmd.ManCtrl OR (NOT ioEngStruct.State.AutCtrl AND NOT ioEngStruct.Cmd.AutCtrl)) THEN
     IF NOT ioEngStruct.State.ManCtrl THEN
         ioEngStruct.State.RunOut := FALSE;
     END_IF;

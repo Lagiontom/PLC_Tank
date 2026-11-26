@@ -21,7 +21,8 @@ VAR
 END_VAR
 ]]></Declaration>
     <Implementation>
-      <ST><![CDATA[IF ioHeatStruct.Cmd.ManCtrl OR (NOT ioHeatStruct.State.AutCtrl AND NOT ioHeatStruct.Cmd.AutCtrl) THEN
+      <ST><![CDATA[IF NOT Global.BatchModeLocked
+    AND (ioHeatStruct.Cmd.ManCtrl OR (NOT ioHeatStruct.State.AutCtrl AND NOT ioHeatStruct.Cmd.AutCtrl)) THEN
     IF NOT ioHeatStruct.State.ManCtrl THEN
         ioHeatStruct.State.EnableOut := FALSE;
     END_IF;
@@ -79,7 +80,7 @@ oHeaterPower := ioHeatStruct.State.HeatingOut;
 oHeaterEnable := ioHeatStruct.State.EnableOut;]]></ST>
     </Implementation>
     <LineIds Name="Heater">
-      <LineId Id="3" Count="54" />
+      <LineId Id="3" Count="55" />
       <LineId Id="2" Count="0" />
     </LineIds>
   </POU>

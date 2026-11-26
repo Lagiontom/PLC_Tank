@@ -4,7 +4,14 @@
     <Declaration><![CDATA[PROGRAM Test
 VAR
     StartBatch : BOOL;
+    SetAllAuto : BOOL;
+    StartBlocked : BOOL;
     StopBatch : BOOL;
+    ResumeBatch : BOOL;
+    ResumeBlocked : BOOL := TRUE;
+    BatchSpoiled : BOOL;
+    BatchStatus : STRING(40);
+    Running : BOOL;
     Active : BOOL;
     Failed : BOOL;
     Done : BOOL;
@@ -12,48 +19,123 @@ VAR
     FaultStep : INT;
     KeepHeat : BOOL;
     KeepMixing : BOOL;
-    AbortOutputs : BOOL;
+    wasActive : BOOL;
+    wasStopping : BOOL;
+    cooled : BOOL;
+    drainCooled : BOOL;
     allAuto : BOOL;
     valvesClosed : BOOL;
     tempInBand : BOOL;
     waitForStep : BOOL;
     stepTimer : TON;
     heatTimer : TON;
+    heatWatchdogTime : TIME;
     lastStep : INT;
+    tankFault : BOOL;
+    tempValid : BOOL;
+    tankEmpty : BOOL;
+    tankSecured : BOOL;
+    resumeStep : INT;
+    reachedMixingTemp : BOOL;
+    pauseNeedsMixing : BOOL;
+    pauseTimer : TON;
+    mixerPauseTimer : TON;
+    spoilReason : STRING(40);
+END_VAR
+VAR CONSTANT
+    PausedStep : INT := 80;
+    MaxPauseTime : TIME := T#60S;
+    EmptyLevelRaw : WORD := 138; // 1 cm on the 0..2 m input scale.
 END_VAR
 ]]></Declaration>
     <Implementation>
       <ST><![CDATA[
-Active := (Step > 0) AND (Step < 90);
+wasActive := Step <> 0;
+wasStopping := (Step = 90) OR (Step = 91);
 allAuto := Global.Tank1.ValveFilling.State.AutCtrl AND Global.Tank1.ValveDraining.State.AutCtrl
     AND Global.Tank1.Mixer.State.AutCtrl AND Global.Tank1.Heater.State.AutCtrl
     AND Global.Tank1.Filling.State.AutCtrl AND Global.Tank1.Draining.State.AutCtrl
     AND Global.Tank1.Mixing.State.AutCtrl AND Global.Tank1.Heating.State.AutCtrl;
-valvesClosed := Global.Tank1.ValveFilling.State.Closed AND Global.Tank1.ValveDraining.State.Closed;
+(* Test runs before the device blocks. A pending MAN command takes priority over a batch start. *)
+StartBlocked := wasActive OR NOT allAuto OR SetAllAuto OR StopBatch
+    OR Global.Tank1.ValveFilling.Cmd.ManCtrl OR Global.Tank1.ValveDraining.Cmd.ManCtrl
+    OR Global.Tank1.Mixer.Cmd.ManCtrl OR Global.Tank1.Heater.Cmd.ManCtrl
+    OR Global.Tank1.Filling.Cmd.ManCtrl OR Global.Tank1.Draining.Cmd.ManCtrl
+    OR Global.Tank1.Mixing.Cmd.ManCtrl OR Global.Tank1.Heating.Cmd.ManCtrl;
+valvesClosed := Global.SimCommOk
+    AND Global.diValveFillClose AND NOT Global.diValveFillOpen AND NOT Global.diValveFillError
+    AND Global.diValveDrainClose AND NOT Global.diValveDrainOpen AND NOT Global.diValveDrainError;
+tempValid := Global.SimCommOk AND (Global.aiWaterTemp <= 27648);
+// The temperature input is scaled 0..27648 to 0..100 degC in FB_Tank.
+cooled := tempValid
+    AND (100.0 * WORD_TO_REAL(Global.aiWaterTemp) / 27648.0 < Global.MixerStopTemp);
+tankFault := NOT tempValid OR (Global.aiWaterLevel > 27648) OR Global.Tank1.GlobalError
+    OR Global.diMixerError OR Global.diValveFillError OR Global.diValveDrainError OR NOT allAuto;
+tankEmpty := Global.SimCommOk AND (Global.aiWaterLevel <= EmptyLevelRaw);
+StartBlocked := StartBlocked OR (BatchSpoiled AND NOT tankEmpty);
+tankSecured := valvesClosed AND NOT Global.doValveFillOpen AND NOT Global.doValveDrainOpen
+    AND NOT Global.doHeatingEnable AND (Global.aoReqPowerOfHeating = 0);
 
 tempInBand := ABS(Global.Tank1.Heating.WaterTemp - Global.Tank1.Heater.ParamHeatingSetPointAutomat) <= 1.0;
 
-waitForStep := (Step <> 0) AND (Step <> 30);
+waitForStep := (Step <> 0) AND (Step <> 30) AND (Step <> PausedStep);
 IF Step = 20 THEN
     waitForStep := Global.Tank1.Filling.State.Done AND NOT valvesClosed;
 ELSIF Step = 50 THEN
     waitForStep := Global.Tank1.Draining.State.Done AND NOT valvesClosed;
+ELSIF Step = 55 THEN
+    waitForStep := NOT valvesClosed OR (drainCooled AND Global.diMixerRun);
+ELSIF Step = 91 THEN
+    waitForStep := NOT valvesClosed OR Global.doHeatingEnable
+        OR (Global.aoReqPowerOfHeating <> 0) OR (cooled AND Global.diMixerRun);
 END_IF;
 stepTimer(IN := (Step = lastStep) AND waitForStep, PT := T#20S);
 lastStep := Step;
-heatTimer(IN := (Step = 30) AND (NOT Global.Tank1.Heating.State.Done OR NOT tempInBand), PT := T#10M);
+heatTimer(IN := (Step = 30) AND (NOT Global.Tank1.Heating.State.Done OR NOT tempInBand), PT := heatWatchdogTime);
 
-IF Active AND (StopBatch OR Global.Tank1.GlobalError OR NOT allAuto OR stepTimer.Q OR heatTimer.Q) THEN
-    Failed := NOT StopBatch;
-    IF Failed THEN
-        FaultStep := Step;
-    END_IF;
-    Step := 90;
+IF ((Step = 25) OR (Step = 30)) AND tempValid AND NOT cooled THEN
+    reachedMixingTemp := TRUE;
 END_IF;
+
+IF (Step > 0) AND (Step < PausedStep) THEN
+    IF StopBatch THEN
+        IF Step < 25 THEN
+            resumeStep := 10;
+        ELSIF Step <= 30 THEN
+            resumeStep := 25;
+        ELSIF Step < 55 THEN
+            resumeStep := 40;
+        ELSE
+            resumeStep := 55;
+        END_IF;
+        Step := PausedStep;
+    ELSIF tankFault OR stepTimer.Q OR heatTimer.Q THEN
+        Failed := TRUE;
+        FaultStep := Step;
+        Step := 90;
+    END_IF;
+END_IF;
+
+// Mix through the pause whenever the interrupted phase still requires it.
+pauseNeedsMixing := (Step = PausedStep) AND ((resumeStep = 25)
+    OR ((resumeStep >= 40) AND NOT (drainCooled OR cooled)));
+pauseTimer(IN := Step = PausedStep, PT := MaxPauseTime);
+mixerPauseTimer(IN := pauseNeedsMixing AND NOT Global.diMixerRun, PT := Global.Tank1.Mixer.Time2Start);
+ResumeBlocked := (Step <> PausedStep) OR NOT tankSecured
+    OR (pauseNeedsMixing AND NOT Global.diMixerRun);
 
 CASE Step OF
     0:
-        IF StartBatch AND NOT StopBatch THEN
+        IF SetAllAuto AND NOT StopBatch THEN
+            Global.Tank1.ValveFilling.Cmd.AutCtrl := TRUE;
+            Global.Tank1.ValveDraining.Cmd.AutCtrl := TRUE;
+            Global.Tank1.Mixer.Cmd.AutCtrl := TRUE;
+            Global.Tank1.Heater.Cmd.AutCtrl := TRUE;
+            Global.Tank1.Filling.Cmd.AutCtrl := TRUE;
+            Global.Tank1.Draining.Cmd.AutCtrl := TRUE;
+            Global.Tank1.Mixing.Cmd.AutCtrl := TRUE;
+            Global.Tank1.Heating.Cmd.AutCtrl := TRUE;
+        ELSIF StartBatch AND NOT StartBlocked THEN
             Done := FALSE;
             Failed := FALSE;
             FaultStep := 0;
@@ -64,18 +146,18 @@ CASE Step OF
                 AND NOT Global.Tank1.Mixer.State.Run AND NOT Global.Tank1.Mixer.State.RunOut
                 AND NOT Global.Tank1.Heater.State.EnableOut
                 AND (Global.Tank1.Filling.ParamFillLevel > Global.Tank1.Draining.ParamDrainLevel)
-                AND (Global.Tank1.Filling.ParamFillLevel >= Global.MixerMinLevel) AND (Global.Tank1.Filling.ParamFillLevel <= 1.90)
+                AND (Global.Tank1.Filling.ParamFillLevel <= 1.90)
                 AND (Global.Tank1.Draining.ParamDrainLevel >= 0.0)
-                AND (Global.Tank1.Mixing.ParamTimeSec > 0)
+                AND (Global.HeatingHoldSec > 0)
                 AND (Global.Tank1.Heating.ParamReqTemp > 0.0) AND (Global.Tank1.Heating.ParamReqTemp <= 90.0) THEN
-                Global.Tank1.ValveFilling.Cmd.AutCtrl := TRUE;
-                Global.Tank1.ValveDraining.Cmd.AutCtrl := TRUE;
-                Global.Tank1.Mixer.Cmd.AutCtrl := TRUE;
-                Global.Tank1.Heater.Cmd.AutCtrl := TRUE;
-                Global.Tank1.Filling.Cmd.AutCtrl := TRUE;
-                Global.Tank1.Draining.Cmd.AutCtrl := TRUE;
-                Global.Tank1.Mixing.Cmd.AutCtrl := TRUE;
-                Global.Tank1.Heating.Cmd.AutCtrl := TRUE;
+                Global.BatchFillLevel := Global.Tank1.Filling.ParamFillLevel;
+                Global.BatchDrainLevel := Global.Tank1.Draining.ParamDrainLevel;
+                Global.BatchHeatTemp := Global.Tank1.Heating.ParamReqTemp;
+                Global.BatchHeatHoldSec := Global.HeatingHoldSec;
+                heatWatchdogTime := T#10M + DINT_TO_TIME(INT_TO_DINT(Global.BatchHeatHoldSec) * 1000);
+                reachedMixingTemp := FALSE;
+                BatchSpoiled := FALSE;
+                spoilReason := '';
                 Global.Tank1.Filling.Cmd.ResetDone := TRUE;
                 Global.Tank1.Draining.Cmd.ResetDone := TRUE;
                 Global.Tank1.Mixing.Cmd.ResetDone := TRUE;
@@ -99,41 +181,34 @@ CASE Step OF
     20:
         IF Global.Tank1.Filling.State.Done THEN
             IF valvesClosed THEN
-                Global.Tank1.Mixing.Cmd.StartAut := TRUE;
-                Step := 22;
+                Global.Tank1.Heating.Cmd.StartAut := TRUE;
+                Step := 25;
             END_IF;
         ELSIF NOT Global.Tank1.Filling.State.Running THEN
             FaultStep := Step;
             Failed := TRUE;
             Step := 90;
         END_IF;
-    22:
-        IF Global.Tank1.Mixer.State.Run THEN
-            Global.Tank1.Heating.Cmd.StartAut := TRUE;
-            Step := 25;
-        END_IF;
     25:
-        IF Global.Tank1.Heating.State.Running
-            AND (Global.Tank1.Mixing.State.Running OR Global.Tank1.Mixing.State.Done) THEN
-            Step := 30;
-        ELSE
+        IF NOT Global.Tank1.Heating.State.Running AND NOT Global.Tank1.Heating.State.Done THEN
             FaultStep := Step;
             Failed := TRUE;
             Step := 90;
+        ELSIF Global.diMixerRun THEN
+            Step := 30;
         END_IF;
     30:
         IF (NOT Global.Tank1.Heating.State.Done AND NOT Global.Tank1.Heating.State.Running)
-            OR (NOT Global.Tank1.Mixing.State.Done AND NOT Global.Tank1.Mixing.State.Running)
             OR NOT Global.Tank1.Mixer.State.Run
             OR (Global.Tank1.Heating.State.Done AND NOT Global.Tank1.Heater.State.EnableOut) THEN
             FaultStep := Step;
             Failed := TRUE;
             Step := 90;
-        ELSIF Global.Tank1.Heating.State.Done AND Global.Tank1.Mixing.State.Done AND tempInBand THEN
+        ELSIF Global.Tank1.Heating.State.Done AND tempInBand THEN
             Step := 40;
         END_IF;
     40:
-        IF NOT Global.Tank1.Heater.State.EnableOut AND valvesClosed THEN
+        IF NOT Global.doHeatingEnable AND (Global.aoReqPowerOfHeating = 0) AND valvesClosed THEN
             Global.Tank1.Draining.Cmd.StartAut := TRUE;
             Step := 45;
         END_IF;
@@ -148,37 +223,76 @@ CASE Step OF
     50:
         IF Global.Tank1.Draining.State.Done THEN
             IF valvesClosed THEN
-                Done := TRUE;
-                Step := 0;
+                Step := 55;
             END_IF;
         ELSIF NOT Global.Tank1.Draining.State.Running THEN
             FaultStep := Step;
             Failed := TRUE;
             Step := 90;
         END_IF;
+    55:
+        IF drainCooled AND valvesClosed AND NOT Global.doMixerStart AND NOT Global.diMixerRun THEN
+            Done := TRUE;
+            Step := 0;
+        END_IF;
+    PausedStep:
+        IF Global.diMixerError OR mixerPauseTimer.Q THEN
+            spoilReason := 'Davka zkazena - vypadek michani';
+        ELSIF tankFault THEN
+            spoilReason := 'Davka zkazena - porucha tanku';
+        ELSIF (resumeStep = 25) AND reachedMixingTemp AND cooled THEN
+            spoilReason := 'Davka zkazena - pokles teploty';
+        ELSIF pauseTimer.Q THEN
+            spoilReason := 'Davka zkazena - dlouha pauza';
+        END_IF;
+        IF spoilReason <> '' THEN
+            BatchSpoiled := TRUE;
+            Step := 90;
+        ELSIF ResumeBatch AND NOT ResumeBlocked AND NOT StopBatch THEN
+            IF resumeStep = 25 THEN
+                // The heating phase requires a full, uninterrupted hold after a pause.
+                Global.Tank1.Heating.Cmd.StartAut := TRUE;
+            END_IF;
+            Step := resumeStep;
+        END_IF;
     90:
-        Global.Tank1.Filling.Cmd.StopAut := TRUE;
-        Global.Tank1.Filling.Cmd.StopMan := TRUE;
-        Global.Tank1.Draining.Cmd.StopAut := TRUE;
-        Global.Tank1.Draining.Cmd.StopMan := TRUE;
-        Global.Tank1.Mixing.Cmd.StopAut := TRUE;
-        Global.Tank1.Mixing.Cmd.StopMan := TRUE;
-        Global.Tank1.Heating.Cmd.StopAut := TRUE;
-        Global.Tank1.Heating.Cmd.StopMan := TRUE;
         Step := 91;
     91:
-        IF valvesClosed OR stepTimer.Q THEN
+        IF (stepTimer.Q OR Global.Tank1.GlobalError OR NOT Global.SimCommOk) AND NOT Failed THEN
+            Failed := TRUE;
+            FaultStep := Step;
+        END_IF;
+        IF cooled AND tankSecured
+            AND NOT Global.doMixerStart AND NOT Global.diMixerRun THEN
             Step := 0;
         END_IF;
 END_CASE;
 
+SetAllAuto := FALSE;
 StartBatch := FALSE;
 StopBatch := FALSE;
-Active := (Step > 0) AND (Step < 90);
+ResumeBatch := FALSE;
+Active := Step <> 0;
+Running := (Step > 0) AND (Step < PausedStep);
+ResumeBlocked := ResumeBlocked OR (Step <> PausedStep);
+Global.BatchModeLocked := wasActive OR Active;
+Global.BatchStopping := wasStopping OR (Step = PausedStep) OR (Step = 90) OR (Step = 91);
+// Keep the cooling request through draining and until the tank cools down.
+Global.BatchDrainCooling := ((Step >= 40) AND (Step <= 55))
+    OR (Global.BatchDrainCooling AND Global.BatchStopping AND Active);
+drainCooled := Global.BatchDrainCooling AND (drainCooled OR cooled);
 KeepHeat := (Step = 25) OR (Step = 30);
-// During draining, keep mixing only until the mixer first stops.
-KeepMixing := (Step >= 22) AND ((Step <= 40) OR ((Step <= 50) AND Global.doMixerStart));
-AbortOutputs := (Step = 90) OR (Step = 91);
+KeepMixing := KeepHeat OR (Global.BatchDrainCooling AND NOT drainCooled)
+    OR ((Step = PausedStep) AND pauseNeedsMixing)
+    OR (Global.BatchStopping AND (Step <> PausedStep) AND NOT cooled);
+
+IF BatchSpoiled THEN
+    BatchStatus := spoilReason;
+ELSIF Step = PausedStep THEN
+    BatchStatus := 'Davka pozastavena';
+ELSE
+    BatchStatus := '';
+END_IF;
 ]]></ST>
     </Implementation>
   </POU>

@@ -8,13 +8,20 @@ VAR_GLOBAL
     Tank1 : TTank := (
         Filling := (ParamFillLevel := 1.0),
         Draining := (ParamDrainLevel := 0.0),
-        Mixing := (ParamTimeSec := 120),
         Heating := (ParamReqTemp := 60.0),
         Heater := (ParamHeatingPowerManual := 20.0));
 	
 
 	secImp : BOOL;
     SimCommOk : BOOL;
+    BatchModeLocked : BOOL;
+    BatchStopping : BOOL;
+    BatchDrainCooling : BOOL;
+    BatchFillLevel : REAL;
+    BatchDrainLevel : REAL;
+    BatchHeatTemp : REAL;
+    BatchHeatHoldSec : INT;
+    HeatingHoldSec : INT := 20;
     rFillLevelMax : REAL := 1.90;
 	
 	diMixerRun : BOOL;
@@ -41,7 +48,7 @@ VAR_GLOBAL
 END_VAR
 
 VAR_GLOBAL CONSTANT
-    MixerMinLevel : REAL := 0.70;
+    MixerStopTemp : REAL := 40.0;
 	Running : INT := 0;
 	Stop : INT := 1;
 	RunningAndError : INT := 2;
