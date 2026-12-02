@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.12">
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
   <Task Name="PlcTask" Id="{a39e375f-8f79-483a-b63b-ca9720662e70}">
     <!--CycleTime in micro seconds.-->
     <CycleTime>100000</CycleTime>
@@ -8,7 +8,7 @@
       <Name>MB_Connector</Name>
     </PouCall>
     <PouCall>
-      <Name>Test</Name>
+      <Name>Automat</Name>
     </PouCall>
     <PouCall>
       <Name>Main_Batch</Name>

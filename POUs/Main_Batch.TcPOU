@@ -50,7 +50,7 @@ END_VAR
                         <v n="Fixed">false</v>
                         <v n="Extensible">false</v>
                       </o>
-                      <o t="BoxTreeBox" n="RValue">
+                      <o n="RValue" t="BoxTreeBox">
                         <v n="BoxType">"FB_Tank"</v>
                         <o n="Instance" t="Operand">
                           <v n="Operand">"FB_Tank_1"</v>
@@ -406,7 +406,7 @@ END_VAR
                           </o>
                           <o>
                             <o n="Operand" t="Operand">
-                              <v n="Operand">"Test.KeepHeat"</v>
+                              <v n="Operand">"Automat.KeepHeat"</v>
                               <v n="Type">"BOOL"</v>
                               <v n="Comment">""</v>
                               <v n="SymbolComment">""</v>
@@ -425,7 +425,7 @@ END_VAR
                           </o>
                           <o>
                             <o n="Operand" t="Operand">
-                              <v n="Operand">"Test.KeepMixing"</v>
+                              <v n="Operand">"Automat.KeepMixing"</v>
                               <v n="Type">"BOOL"</v>
                               <v n="Comment">""</v>
                               <v n="SymbolComment">""</v>

@@ -16,6 +16,7 @@
     <Implicit_KindOfTask>{d6b40d70-2da8-49e0-b7c3-df094d9617bc}</Implicit_KindOfTask>
     <Implicit_Jitter_Distribution>{d86f5f4d-2b9c-4729-863a-834e9ab10742}</Implicit_Jitter_Distribution>
     <LibraryReferences>{95f2f64d-fb30-470c-ae73-f026052cb28f}</LibraryReferences>
+    <Released>false</Released>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="DUTs\TAnalogConversion.TcDUT">
@@ -115,7 +116,7 @@
     <Compile Include="POUs\PhaseControl.TcPOU">
       <SubType>Code</SubType>
     </Compile>
-    <Compile Include="POUs\Test.TcPOU">
+    <Compile Include="POUs\Automat.TcPOU">
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="POUs\ValidateTankLevel.TcPOU">

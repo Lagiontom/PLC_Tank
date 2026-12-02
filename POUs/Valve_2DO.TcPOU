@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.13">
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
   <POU Name="Valve_2DO" Id="{86469f36-9490-4936-ae7d-f4831ca2b758}" SpecialFunc="None">
     <Declaration><![CDATA[FUNCTION_BLOCK Valve_2DO
 VAR_INPUT
@@ -59,6 +59,8 @@ ELSIF ioValStruct.State.GenErr OR ioValStruct.Cmd.ResetSUF THEN
 ELSIF ioValStruct.State.AutCtrl THEN
     ioValStruct.State.OpenOut := ioValStruct.Cmd.Req2OpenAut AND NOT ioValStruct.Cmd.Req2CloseAut;
     ioValStruct.State.CloseOut := ioValStruct.Cmd.Req2CloseAut AND NOT ioValStruct.Cmd.Req2OpenAut;
+
+//to je tam uz zbytecne ale nechtel jsem to mazat protoze se mi rozbil twincad tak jsem to nemohl otestovat
 ELSIF ioValStruct.Cmd.StopMan THEN
     ioValStruct.State.OpenOut := FALSE;
     ioValStruct.State.CloseOut := FALSE;
@@ -115,5 +117,12 @@ oClose := ioValStruct.State.CloseOut;
     END_IF;
 {endregion}]]></ST>
     </Implementation>
+    <LineIds Name="Valve_2DO">
+      <LineId Id="3" Count="36" />
+      <LineId Id="115" Count="1" />
+      <LineId Id="113" Count="1" />
+      <LineId Id="42" Count="51" />
+      <LineId Id="2" Count="0" />
+    </LineIds>
   </POU>
 </TcPlcObject>
