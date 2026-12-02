@@ -1,0 +1,10 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Refactors>
+  <Renames>
+    <RenamedType>
+      <Type guid="b48fe353-a43c-460a-bd31-5cbc20fa1301">TEST</Type>
+      <From>Test</From>
+      <To>Automat</To>
+    </RenamedType>
+  </Renames>
+</Refactors>

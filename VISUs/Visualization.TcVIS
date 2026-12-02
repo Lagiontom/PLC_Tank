@@ -23,7 +23,7 @@
                       <l n="Value" t="ArrayList" cet="NamedStyleColor">
                         <o>
                           <v n="Color">-16777216</v>
-                          <v n="CanonicalName">"BasicElement-Frame-Color"</v>
+                          <v n="CanonicalName">"Element-Table-SelectionFontColor"</v>
                         </o>
                       </l>
                     </o>
@@ -31,8 +31,8 @@
                       <v n="Id">2812299069L</v>
                       <l n="Value" t="ArrayList" cet="NamedStyleColor">
                         <o>
-                          <v n="Color">-1</v>
-                          <v n="CanonicalName">"BasicElement-Fill-Color"</v>
+                          <v n="Color">-1250856</v>
+                          <v n="CanonicalName">"Dialog-BackgroundColor"</v>
                         </o>
                       </l>
                     </o>
@@ -153,6 +153,10 @@
                       <v n="Id">2597686782L</v>
                       <v n="Value">true</v>
                     </o>
+                    <o>
+                      <v n="Id">1375557818L</v>
+                      <v n="Value">false</v>
+                    </o>
                   </l>
                 </o>
                 <v n="VisualElementName">"Rectangle"</v>
@@ -237,7 +241,7 @@
                     </o>
                     <o>
                       <v n="Id">390574330L</v>
-                      <v n="Value">"TANK 1  /  Prehled a mistni davka"</v>
+                      <v n="Value">"Hlavni panel"</v>
                     </o>
                     <o>
                       <v n="Id">3729828405L</v>
@@ -279,7 +283,7 @@
                     </o>
                     <o>
                       <v n="Id">823443203L</v>
-                      <v n="Value">"800"</v>
+                      <v n="Value">"500"</v>
                     </o>
                   </l>
                 </o>
@@ -824,11 +828,11 @@
                     </o>
                     <o>
                       <v n="Id">1649127785L</v>
-                      <v n="Value">478</v>
+                      <v n="Value">471</v>
                     </o>
                     <o>
                       <v n="Id">357335551L</v>
-                      <v n="Value">35</v>
+                      <v n="Value">34</v>
                     </o>
                     <o>
                       <v n="Id">2422045748L</v>
@@ -1174,12 +1178,12 @@
                       <v n="Value">false</v>
                     </o>
                     <o>
-                      <v n="Id">823443203L</v>
-                      <v n="Value">"805"</v>
+                      <v n="Id">2496894244L</v>
+                      <v n="Value">"Automat.StartBlocked"</v>
                     </o>
                     <o>
-                      <v n="Id">2496894244L</v>
-                      <v n="Value">"Test.StartBlocked"</v>
+                      <v n="Id">823443203L</v>
+                      <v n="Value">"805"</v>
                     </o>
                   </l>
                 </o>
@@ -1193,7 +1197,7 @@
                   <v>OnMouseClick</v>
                   <a cet="ToggleVarInputAction">
                     <o>
-                      <v n="ToggleVariable">"Test.StartBatch"</v>
+                      <v n="ToggleVariable">"Automat.StartBatch"</v>
                       <n n="Error" />
                     </o>
                   </a>
@@ -1265,11 +1269,11 @@
                     </o>
                     <o>
                       <v n="Id">1649127785L</v>
-                      <v n="Value">254</v>
+                      <v n="Value">252</v>
                     </o>
                     <o>
                       <v n="Id">357335551L</v>
-                      <v n="Value">58</v>
+                      <v n="Value">60</v>
                     </o>
                     <o>
                       <v n="Id">2422045748L</v>
@@ -1322,11 +1326,11 @@
                     </o>
                     <o>
                       <v n="Id">550940142L</v>
-                      <v n="Value">307</v>
+                      <v n="Value">305</v>
                     </o>
                     <o>
                       <v n="Id">1473355128L</v>
-                      <v n="Value">69</v>
+                      <v n="Value">71</v>
                     </o>
                     <o>
                       <v n="Id">493260384L</v>
@@ -1353,12 +1357,12 @@
                       <v n="Value">false</v>
                     </o>
                     <o>
-                      <v n="Id">823443203L</v>
-                      <v n="Value">"844"</v>
+                      <v n="Id">2496894244L</v>
+                      <v n="Value">"Automat.ResumeBlocked"</v>
                     </o>
                     <o>
-                      <v n="Id">2496894244L</v>
-                      <v n="Value">"Test.ResumeBlocked"</v>
+                      <v n="Id">823443203L</v>
+                      <v n="Value">"844"</v>
                     </o>
                   </l>
                 </o>
@@ -1372,7 +1376,7 @@
                   <v>OnMouseClick</v>
                   <a cet="ToggleVarInputAction">
                     <o>
-                      <v n="ToggleVariable">"Test.ResumeBatch"</v>
+                      <v n="ToggleVariable">"Automat.ResumeBatch"</v>
                       <n n="Error" />
                     </o>
                   </a>
@@ -1456,7 +1460,7 @@
                     </o>
                     <o>
                       <v n="Id">743958181L</v>
-                      <v n="Value">"Test.BatchSpoiled"</v>
+                      <v n="Value">"Automat.BatchSpoiled"</v>
                     </o>
                     <o>
                       <v n="Id">2597686782L</v>
@@ -1625,7 +1629,7 @@
                     </o>
                     <o>
                       <v n="Id">2477733581L</v>
-                      <v n="Value">"Test.BatchStatus"</v>
+                      <v n="Value">"Automat.BatchStatus"</v>
                     </o>
                     <o>
                       <v n="Id">823443203L</v>
@@ -1810,7 +1814,7 @@
                   <v>OnMouseClick</v>
                   <a cet="ToggleVarInputAction">
                     <o>
-                      <v n="ToggleVariable">"Test.StopBatch"</v>
+                      <v n="ToggleVariable">"Automat.StopBatch"</v>
                       <n n="Error" />
                     </o>
                   </a>
@@ -1970,12 +1974,12 @@
                       <v n="Value">false</v>
                     </o>
                     <o>
-                      <v n="Id">823443203L</v>
-                      <v n="Value">"843"</v>
+                      <v n="Id">2496894244L</v>
+                      <v n="Value">"Automat.Active"</v>
                     </o>
                     <o>
-                      <v n="Id">2496894244L</v>
-                      <v n="Value">"Test.Active"</v>
+                      <v n="Id">823443203L</v>
+                      <v n="Value">"843"</v>
                     </o>
                   </l>
                 </o>
@@ -1989,7 +1993,7 @@
                   <v>OnMouseClick</v>
                   <a cet="ToggleVarInputAction">
                     <o>
-                      <v n="ToggleVariable">"Test.SetAllAuto"</v>
+                      <v n="ToggleVariable">"Automat.SetAllAuto"</v>
                       <n n="Error" />
                     </o>
                   </a>
@@ -2073,7 +2077,7 @@
                     </o>
                     <o>
                       <v n="Id">743958181L</v>
-                      <v n="Value">"Test.Running"</v>
+                      <v n="Value">"Automat.Running"</v>
                     </o>
                     <o>
                       <v n="Id">2597686782L</v>
@@ -2243,11 +2247,11 @@
                     </o>
                     <o>
                       <v n="Id">1649127785L</v>
-                      <v n="Value">362</v>
+                      <v n="Value">335</v>
                     </o>
                     <o>
                       <v n="Id">357335551L</v>
-                      <v n="Value">85</v>
+                      <v n="Value">84</v>
                     </o>
                     <o>
                       <v n="Id">2422045748L</v>
@@ -2295,7 +2299,7 @@
                     </o>
                     <o>
                       <v n="Id">743958181L</v>
-                      <v n="Value">"Test.Done"</v>
+                      <v n="Value">"Automat.Done"</v>
                     </o>
                     <o>
                       <v n="Id">2597686782L</v>
@@ -2369,7 +2373,7 @@
                     </o>
                     <o>
                       <v n="Id">1649127785L</v>
-                      <v n="Value">385</v>
+                      <v n="Value">361</v>
                     </o>
                     <o>
                       <v n="Id">357335551L</v>
@@ -2517,7 +2521,7 @@
                     </o>
                     <o>
                       <v n="Id">743958181L</v>
-                      <v n="Value">"Test.Failed"</v>
+                      <v n="Value">"Automat.Failed"</v>
                     </o>
                     <o>
                       <v n="Id">2597686782L</v>
@@ -2686,7 +2690,7 @@
                     </o>
                     <o>
                       <v n="Id">2477733581L</v>
-                      <v n="Value">"Test.FaultStep"</v>
+                      <v n="Value">"Automat.FaultStep"</v>
                     </o>
                     <o>
                       <v n="Id">823443203L</v>
@@ -4201,181 +4205,6 @@
                     </o>
                     <o>
                       <v n="Id">1649127785L</v>
-                      <v n="Value">150</v>
-                    </o>
-                    <o>
-                      <v n="Id">357335551L</v>
-                      <v n="Value">183</v>
-                    </o>
-                    <o>
-                      <v n="Id">2422045748L</v>
-                      <v n="Value">58</v>
-                    </o>
-                    <o>
-                      <v n="Id">2134141914L</v>
-                      <v n="Value">27</v>
-                    </o>
-                    <o>
-                      <v n="Id">1651471674L</v>
-                      <v n="Value">true</v>
-                    </o>
-                    <o>
-                      <v n="Id">2341735680L</v>
-                      <l n="Value" t="ArrayList" cet="NamedStyleColor">
-                        <o>
-                          <v n="Color">-2830136</v>
-                          <v n="CanonicalName">"Element-Control-Color"</v>
-                        </o>
-                      </l>
-                    </o>
-                    <o>
-                      <v n="Id">438423234L</v>
-                      <l n="Value" t="ArrayList" cet="NamedStyleColor">
-                        <o>
-                          <v n="Color">-2830136</v>
-                          <v n="CanonicalName">"Element-Alarm-Fill-Color"</v>
-                        </o>
-                      </l>
-                    </o>
-                    <o>
-                      <v n="Id">3729828405L</v>
-                      <l n="Value" t="ArrayList" cet="NamedStyleFont">
-                        <o>
-                          <v n="FontStyle">0</v>
-                          <v n="AdditionalFontStyle" t="UInt16">0</v>
-                          <v n="ExplicitColor">-16777216</v>
-                          <v n="CanonicalName">"Font-Standard"</v>
-                          <v n="FontName">"Arial"</v>
-                          <v n="FontSize">12</v>
-                          <v n="ScriptIdentification">0</v>
-                          <v n="DoubleFontSize" t="Double">0</v>
-                          <o n="NamedColor" t="NamedStyleColor">
-                            <v n="Color">-16777216</v>
-                            <v n="CanonicalName">"Element-Button-FontColor"</v>
-                          </o>
-                        </o>
-                      </l>
-                    </o>
-                    <o>
-                      <v n="Id">550940142L</v>
-                      <v n="Value">179</v>
-                    </o>
-                    <o>
-                      <v n="Id">1473355128L</v>
-                      <v n="Value">196</v>
-                    </o>
-                    <o>
-                      <v n="Id">493260384L</v>
-                      <v n="Value">4294967295U</v>
-                    </o>
-                    <o>
-                      <v n="Id">135947015L</v>
-                      <v n="Value">4278190080U</v>
-                    </o>
-                    <o>
-                      <v n="Id">2678395525L</v>
-                      <v n="Value">1U</v>
-                    </o>
-                    <o>
-                      <v n="Id">2478807622L</v>
-                      <v n="Value">""</v>
-                    </o>
-                    <o>
-                      <v n="Id">390574330L</v>
-                      <v n="Value">"Stop"</v>
-                    </o>
-                    <o>
-                      <v n="Id">2597686782L</v>
-                      <v n="Value">false</v>
-                    </o>
-                    <o>
-                      <v n="Id">823443203L</v>
-                      <v n="Value">"817"</v>
-                    </o>
-                  </l>
-                </o>
-                <v n="VisualElementName">"Button"</v>
-                <v n="VisualElementTypeName">"VisuFbElemButton"</v>
-                <v n="VisualElementIsRectangle">true</v>
-                <v n="VisualElementIdentifier">"GenElemInst_26"</v>
-                <n n="VisualElementOfflinePaintCommands" />
-                <n n="VisualElementFrameInformation" />
-                <d n="VisualElementInputActions" t="Hashtable" ckt="String" cvt="ToggleVarInputAction[]">
-                  <v>OnMouseClick</v>
-                  <a cet="ToggleVarInputAction">
-                    <o>
-                      <v n="ToggleVariable">"Global.Tank1.ValveFilling.Cmd.StopMan"</v>
-                      <n n="Error" />
-                    </o>
-                  </a>
-                </d>
-                <v n="VisualElementIdentification">{f58b6041-4f4f-46b7-a8c8-faf842ac3265}</v>
-                <v n="VisualElementOwningObjectGuid">{a6343251-0068-49ba-9adb-31cb88a6e465}</v>
-                <a n="LMGuids" et="Guid" />
-                <d n="SubElements" t="Hashtable" />
-                <v n="VisualElementId">26</v>
-                <l n="UserManagementAccessRights" t="ArrayList" />
-              </o>
-              <o>
-                <a n="ConfiguredComplexInputs" et="ComplexInput" />
-                <l n="Elements" t="ArrayList" />
-                <n n="VisualElementDescription" />
-                <o n="VisualElemMemberList" t="VisualElemMemberList">
-                  <l n="VisualElemMemberList" t="VisualElemMemberCollection" cet="VisualElemMember">
-                    <o>
-                      <v n="Id">571893170L</v>
-                      <v n="Value">""</v>
-                    </o>
-                    <o>
-                      <v n="Id">2340015797L</v>
-                      <v n="Value">"HCENTER"</v>
-                    </o>
-                    <o>
-                      <v n="Id">2565699834L</v>
-                      <v n="Value">"VCENTER"</v>
-                    </o>
-                    <o>
-                      <v n="Id">4134387352L</v>
-                      <v n="Value">"NONE"</v>
-                    </o>
-                    <o>
-                      <v n="Id">1603690730L</v>
-                      <v n="Value">"Arial"</v>
-                    </o>
-                    <o>
-                      <v n="Id">4253639993L</v>
-                      <v n="Value" t="Int16">12</v>
-                    </o>
-                    <o>
-                      <v n="Id">2729990903L</v>
-                      <v n="Value">0U</v>
-                    </o>
-                    <o>
-                      <v n="Id">1213979116L</v>
-                      <v n="Value">0U</v>
-                    </o>
-                    <o>
-                      <v n="Id">3488306084L</v>
-                      <v n="Value">4278190080U</v>
-                    </o>
-                    <o>
-                      <v n="Id">1647042231L</v>
-                      <v n="Value">"&lt;toggle/tap variable&gt;"</v>
-                    </o>
-                    <o>
-                      <v n="Id">2812299069L</v>
-                      <v n="Value">4294967295U</v>
-                    </o>
-                    <o>
-                      <v n="Id">494569607L</v>
-                      <v n="Value">4278190080U</v>
-                    </o>
-                    <o>
-                      <v n="Id">3719097617L</v>
-                      <v n="Value">0</v>
-                    </o>
-                    <o>
-                      <v n="Id">1649127785L</v>
                       <v n="Value">213</v>
                     </o>
                     <o>
@@ -4457,7 +4286,7 @@
                     </o>
                     <o>
                       <v n="Id">390574330L</v>
-                      <v n="Value">"Reset SUF"</v>
+                      <v n="Value">"Reset Error"</v>
                     </o>
                     <o>
                       <v n="Id">2597686782L</v>
@@ -4465,7 +4294,7 @@
                     </o>
                     <o>
                       <v n="Id">823443203L</v>
-                      <v n="Value">"818"</v>
+                      <v n="Value">"132"</v>
                     </o>
                   </l>
                 </o>
@@ -6650,181 +6479,6 @@
                     </o>
                     <o>
                       <v n="Id">1649127785L</v>
-                      <v n="Value">470</v>
-                    </o>
-                    <o>
-                      <v n="Id">357335551L</v>
-                      <v n="Value">183</v>
-                    </o>
-                    <o>
-                      <v n="Id">2422045748L</v>
-                      <v n="Value">58</v>
-                    </o>
-                    <o>
-                      <v n="Id">2134141914L</v>
-                      <v n="Value">27</v>
-                    </o>
-                    <o>
-                      <v n="Id">1651471674L</v>
-                      <v n="Value">true</v>
-                    </o>
-                    <o>
-                      <v n="Id">2341735680L</v>
-                      <l n="Value" t="ArrayList" cet="NamedStyleColor">
-                        <o>
-                          <v n="Color">-2830136</v>
-                          <v n="CanonicalName">"Element-Control-Color"</v>
-                        </o>
-                      </l>
-                    </o>
-                    <o>
-                      <v n="Id">438423234L</v>
-                      <l n="Value" t="ArrayList" cet="NamedStyleColor">
-                        <o>
-                          <v n="Color">-2830136</v>
-                          <v n="CanonicalName">"Element-Alarm-Fill-Color"</v>
-                        </o>
-                      </l>
-                    </o>
-                    <o>
-                      <v n="Id">3729828405L</v>
-                      <l n="Value" t="ArrayList" cet="NamedStyleFont">
-                        <o>
-                          <v n="FontStyle">0</v>
-                          <v n="AdditionalFontStyle" t="UInt16">0</v>
-                          <v n="ExplicitColor">-16777216</v>
-                          <v n="CanonicalName">"Font-Standard"</v>
-                          <v n="FontName">"Arial"</v>
-                          <v n="FontSize">12</v>
-                          <v n="ScriptIdentification">0</v>
-                          <v n="DoubleFontSize" t="Double">0</v>
-                          <o n="NamedColor" t="NamedStyleColor">
-                            <v n="Color">-16777216</v>
-                            <v n="CanonicalName">"Element-Button-FontColor"</v>
-                          </o>
-                        </o>
-                      </l>
-                    </o>
-                    <o>
-                      <v n="Id">550940142L</v>
-                      <v n="Value">499</v>
-                    </o>
-                    <o>
-                      <v n="Id">1473355128L</v>
-                      <v n="Value">196</v>
-                    </o>
-                    <o>
-                      <v n="Id">493260384L</v>
-                      <v n="Value">4294967295U</v>
-                    </o>
-                    <o>
-                      <v n="Id">135947015L</v>
-                      <v n="Value">4278190080U</v>
-                    </o>
-                    <o>
-                      <v n="Id">2678395525L</v>
-                      <v n="Value">1U</v>
-                    </o>
-                    <o>
-                      <v n="Id">2478807622L</v>
-                      <v n="Value">""</v>
-                    </o>
-                    <o>
-                      <v n="Id">390574330L</v>
-                      <v n="Value">"Stop"</v>
-                    </o>
-                    <o>
-                      <v n="Id">2597686782L</v>
-                      <v n="Value">false</v>
-                    </o>
-                    <o>
-                      <v n="Id">823443203L</v>
-                      <v n="Value">"817"</v>
-                    </o>
-                  </l>
-                </o>
-                <v n="VisualElementName">"Button"</v>
-                <v n="VisualElementTypeName">"VisuFbElemButton"</v>
-                <v n="VisualElementIsRectangle">true</v>
-                <v n="VisualElementIdentifier">"GenElemInst_44"</v>
-                <n n="VisualElementOfflinePaintCommands" />
-                <n n="VisualElementFrameInformation" />
-                <d n="VisualElementInputActions" t="Hashtable" ckt="String" cvt="ToggleVarInputAction[]">
-                  <v>OnMouseClick</v>
-                  <a cet="ToggleVarInputAction">
-                    <o>
-                      <v n="ToggleVariable">"Global.Tank1.ValveDraining.Cmd.StopMan"</v>
-                      <n n="Error" />
-                    </o>
-                  </a>
-                </d>
-                <v n="VisualElementIdentification">{d41a2f23-f1b4-439f-8bfc-923cf411b109}</v>
-                <v n="VisualElementOwningObjectGuid">{a6343251-0068-49ba-9adb-31cb88a6e465}</v>
-                <a n="LMGuids" et="Guid" />
-                <d n="SubElements" t="Hashtable" />
-                <v n="VisualElementId">44</v>
-                <l n="UserManagementAccessRights" t="ArrayList" />
-              </o>
-              <o>
-                <a n="ConfiguredComplexInputs" et="ComplexInput" />
-                <l n="Elements" t="ArrayList" />
-                <n n="VisualElementDescription" />
-                <o n="VisualElemMemberList" t="VisualElemMemberList">
-                  <l n="VisualElemMemberList" t="VisualElemMemberCollection" cet="VisualElemMember">
-                    <o>
-                      <v n="Id">571893170L</v>
-                      <v n="Value">""</v>
-                    </o>
-                    <o>
-                      <v n="Id">2340015797L</v>
-                      <v n="Value">"HCENTER"</v>
-                    </o>
-                    <o>
-                      <v n="Id">2565699834L</v>
-                      <v n="Value">"VCENTER"</v>
-                    </o>
-                    <o>
-                      <v n="Id">4134387352L</v>
-                      <v n="Value">"NONE"</v>
-                    </o>
-                    <o>
-                      <v n="Id">1603690730L</v>
-                      <v n="Value">"Arial"</v>
-                    </o>
-                    <o>
-                      <v n="Id">4253639993L</v>
-                      <v n="Value" t="Int16">12</v>
-                    </o>
-                    <o>
-                      <v n="Id">2729990903L</v>
-                      <v n="Value">0U</v>
-                    </o>
-                    <o>
-                      <v n="Id">1213979116L</v>
-                      <v n="Value">0U</v>
-                    </o>
-                    <o>
-                      <v n="Id">3488306084L</v>
-                      <v n="Value">4278190080U</v>
-                    </o>
-                    <o>
-                      <v n="Id">1647042231L</v>
-                      <v n="Value">"&lt;toggle/tap variable&gt;"</v>
-                    </o>
-                    <o>
-                      <v n="Id">2812299069L</v>
-                      <v n="Value">4294967295U</v>
-                    </o>
-                    <o>
-                      <v n="Id">494569607L</v>
-                      <v n="Value">4278190080U</v>
-                    </o>
-                    <o>
-                      <v n="Id">3719097617L</v>
-                      <v n="Value">0</v>
-                    </o>
-                    <o>
-                      <v n="Id">1649127785L</v>
                       <v n="Value">533</v>
                     </o>
                     <o>
@@ -6906,7 +6560,7 @@
                     </o>
                     <o>
                       <v n="Id">390574330L</v>
-                      <v n="Value">"Reset SUF"</v>
+                      <v n="Value">"Reset Error"</v>
                     </o>
                     <o>
                       <v n="Id">2597686782L</v>
@@ -6914,7 +6568,7 @@
                     </o>
                     <o>
                       <v n="Id">823443203L</v>
-                      <v n="Value">"818"</v>
+                      <v n="Value">"132"</v>
                     </o>
                   </l>
                 </o>
@@ -9099,11 +8753,11 @@
                     </o>
                     <o>
                       <v n="Id">1649127785L</v>
-                      <v n="Value">150</v>
+                      <v n="Value">217</v>
                     </o>
                     <o>
                       <v n="Id">357335551L</v>
-                      <v n="Value">313</v>
+                      <v n="Value">310</v>
                     </o>
                     <o>
                       <v n="Id">2422045748L</v>
@@ -9156,11 +8810,11 @@
                     </o>
                     <o>
                       <v n="Id">550940142L</v>
-                      <v n="Value">195</v>
+                      <v n="Value">262</v>
                     </o>
                     <o>
                       <v n="Id">1473355128L</v>
-                      <v n="Value">326</v>
+                      <v n="Value">323</v>
                     </o>
                     <o>
                       <v n="Id">493260384L</v>
@@ -9180,7 +8834,7 @@
                     </o>
                     <o>
                       <v n="Id">390574330L</v>
-                      <v n="Value">"Reset SUF"</v>
+                      <v n="Value">"Reset Error"</v>
                     </o>
                     <o>
                       <v n="Id">2597686782L</v>
@@ -9188,7 +8842,7 @@
                     </o>
                     <o>
                       <v n="Id">823443203L</v>
-                      <v n="Value">"818"</v>
+                      <v n="Value">"132"</v>
                     </o>
                   </l>
                 </o>
@@ -10056,7 +9710,7 @@
                     </o>
                     <o>
                       <v n="Id">390574330L</v>
-                      <v n="Value">"Ohrev"</v>
+                      <v n="Value">"Ohrivaci spiraly"</v>
                     </o>
                     <o>
                       <v n="Id">3729828405L</v>
@@ -10098,7 +9752,7 @@
                     </o>
                     <o>
                       <v n="Id">823443203L</v>
-                      <v n="Value">"825"</v>
+                      <v n="Value">"605"</v>
                     </o>
                   </l>
                 </o>
@@ -12342,7 +11996,7 @@
                 <v n="VisualElementIdentifier">"GenElemInst_85"</v>
                 <n n="VisualElementOfflinePaintCommands" />
                 <n n="VisualElementFrameInformation" />
-                <d n="VisualElementInputActions" t="Hashtable" ckt="String" cvt="IInputAction[]">
+                <d n="VisualElementInputActions" t="Hashtable" ckt="String" cvt="InputBoxInputAction[]">
                   <v>OnMouseClick</v>
                   <a cet="InputBoxInputAction">
                     <o>
@@ -20469,11 +20123,11 @@
                     </o>
                     <o>
                       <v n="Id">1649127785L</v>
-                      <v n="Value">430</v>
+                      <v n="Value">438</v>
                     </o>
                     <o>
                       <v n="Id">357335551L</v>
-                      <v n="Value">529</v>
+                      <v n="Value">527</v>
                     </o>
                     <o>
                       <v n="Id">2422045748L</v>
@@ -20526,11 +20180,11 @@
                     </o>
                     <o>
                       <v n="Id">550940142L</v>
-                      <v n="Value">475</v>
+                      <v n="Value">483</v>
                     </o>
                     <o>
                       <v n="Id">1473355128L</v>
-                      <v n="Value">542</v>
+                      <v n="Value">540</v>
                     </o>
                     <o>
                       <v n="Id">493260384L</v>
@@ -20659,11 +20313,11 @@
                     </o>
                     <o>
                       <v n="Id">1649127785L</v>
-                      <v n="Value">524</v>
+                      <v n="Value">532</v>
                     </o>
                     <o>
                       <v n="Id">357335551L</v>
-                      <v n="Value">529</v>
+                      <v n="Value">527</v>
                     </o>
                     <o>
                       <v n="Id">2422045748L</v>
@@ -20716,11 +20370,11 @@
                     </o>
                     <o>
                       <v n="Id">550940142L</v>
-                      <v n="Value">574</v>
+                      <v n="Value">582</v>
                     </o>
                     <o>
                       <v n="Id">1473355128L</v>
-                      <v n="Value">542</v>
+                      <v n="Value">540</v>
                     </o>
                     <o>
                       <v n="Id">493260384L</v>
@@ -23360,11 +23014,11 @@
                     </o>
                     <o>
                       <v n="Id">1649127785L</v>
-                      <v n="Value">516</v>
+                      <v n="Value">470</v>
                     </o>
                     <o>
                       <v n="Id">357335551L</v>
-                      <v n="Value">12</v>
+                      <v n="Value">10</v>
                     </o>
                     <o>
                       <v n="Id">2422045748L</v>
@@ -23486,23 +23140,23 @@
                     </o>
                     <o>
                       <v n="Id">1649127785L</v>
-                      <v n="Value">539</v>
+                      <v n="Value">495</v>
                     </o>
                     <o>
                       <v n="Id">357335551L</v>
-                      <v n="Value">13</v>
+                      <v n="Value">12</v>
                     </o>
                     <o>
                       <v n="Id">2422045748L</v>
-                      <v n="Value">82</v>
+                      <v n="Value">136</v>
                     </o>
                     <o>
                       <v n="Id">2134141914L</v>
-                      <v n="Value">19</v>
+                      <v n="Value">21</v>
                     </o>
                     <o>
                       <v n="Id">390574330L</v>
-                      <v n="Value">"Sim online"</v>
+                      <v n="Value">"Pripojeni simulatoru"</v>
                     </o>
                     <o>
                       <v n="Id">3729828405L</v>
@@ -23544,7 +23198,7 @@
                     </o>
                     <o>
                       <v n="Id">823443203L</v>
-                      <v n="Value">"838"</v>
+                      <v n="Value">"677"</v>
                     </o>
                   </l>
                 </o>
@@ -23776,7 +23430,6 @@
         <Type n="Guid">System.Guid</Type>
         <Type n="Hashtable">System.Collections.Hashtable</Type>
         <Type n="HotkeyConfiguration">{6b108d46-58af-4e41-a3f4-174d8f160cc4}</Type>
-        <Type n="IInputAction[]">_3S.CoDeSys.VisualElem.IInputAction[], VisualElem, Version=3.5.13.0, Culture=neutral, PublicKeyToken=null</Type>
         <Type n="InputBoxInputAction">{e8e7e747-f76f-4dee-ab1c-b9637e41ac26}</Type>
         <Type n="InputBoxInputAction[]">_3S.CoDeSys.VisualElem.InputBoxInputAction[], VisualElem.plugin, Version=3.5.13.32, Culture=neutral, PublicKeyToken=null</Type>
         <Type n="Int16">System.Int16</Type>

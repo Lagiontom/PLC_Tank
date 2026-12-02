@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.12">
-  <POU Name="Test" Id="{b48fe353-a43c-460a-bd31-5cbc20fa1301}" SpecialFunc="None">
-    <Declaration><![CDATA[PROGRAM Test
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
+  <POU Name="Automat" Id="{b48fe353-a43c-460a-bd31-5cbc20fa1301}" SpecialFunc="None">
+    <Declaration><![CDATA[PROGRAM Automat
 VAR
     StartBatch : BOOL;
     SetAllAuto : BOOL;
@@ -56,7 +56,7 @@ allAuto := Global.Tank1.ValveFilling.State.AutCtrl AND Global.Tank1.ValveDrainin
     AND Global.Tank1.Mixer.State.AutCtrl AND Global.Tank1.Heater.State.AutCtrl
     AND Global.Tank1.Filling.State.AutCtrl AND Global.Tank1.Draining.State.AutCtrl
     AND Global.Tank1.Mixing.State.AutCtrl AND Global.Tank1.Heating.State.AutCtrl;
-(* Test runs before the device blocks. A pending MAN command takes priority over a batch start. *)
+
 StartBlocked := wasActive OR NOT allAuto OR SetAllAuto OR StopBatch
     OR Global.Tank1.ValveFilling.Cmd.ManCtrl OR Global.Tank1.ValveDraining.Cmd.ManCtrl
     OR Global.Tank1.Mixer.Cmd.ManCtrl OR Global.Tank1.Heater.Cmd.ManCtrl
@@ -66,11 +66,12 @@ valvesClosed := Global.SimCommOk
     AND Global.diValveFillClose AND NOT Global.diValveFillOpen AND NOT Global.diValveFillError
     AND Global.diValveDrainClose AND NOT Global.diValveDrainOpen AND NOT Global.diValveDrainError;
 tempValid := Global.SimCommOk AND (Global.aiWaterTemp <= 27648);
-// The temperature input is scaled 0..27648 to 0..100 degC in FB_Tank.
+// prevod teploty
 cooled := tempValid
     AND (100.0 * WORD_TO_REAL(Global.aiWaterTemp) / 27648.0 < Global.MixerStopTemp);
 tankFault := NOT tempValid OR (Global.aiWaterLevel > 27648) OR Global.Tank1.GlobalError
     OR Global.diMixerError OR Global.diValveFillError OR Global.diValveDrainError OR NOT allAuto;
+	
 tankEmpty := Global.SimCommOk AND (Global.aiWaterLevel <= EmptyLevelRaw);
 StartBlocked := StartBlocked OR (BatchSpoiled AND NOT tankEmpty);
 tankSecured := valvesClosed AND NOT Global.doValveFillOpen AND NOT Global.doValveDrainOpen
@@ -116,7 +117,7 @@ IF (Step > 0) AND (Step < PausedStep) THEN
     END_IF;
 END_IF;
 
-// Mix through the pause whenever the interrupted phase still requires it.
+// Mixovani
 pauseNeedsMixing := (Step = PausedStep) AND ((resumeStep = 25)
     OR ((resumeStep >= 40) AND NOT (drainCooled OR cooled)));
 pauseTimer(IN := Step = PausedStep, PT := MaxPauseTime);
@@ -277,7 +278,7 @@ Running := (Step > 0) AND (Step < PausedStep);
 ResumeBlocked := ResumeBlocked OR (Step <> PausedStep);
 Global.BatchModeLocked := wasActive OR Active;
 Global.BatchStopping := wasStopping OR (Step = PausedStep) OR (Step = 90) OR (Step = 91);
-// Keep the cooling request through draining and until the tank cools down.
+// chlazeni porad aktivni
 Global.BatchDrainCooling := ((Step >= 40) AND (Step <= 55))
     OR (Global.BatchDrainCooling AND Global.BatchStopping AND Active);
 drainCooled := Global.BatchDrainCooling AND (drainCooled OR cooled);
@@ -295,5 +296,11 @@ ELSE
 END_IF;
 ]]></ST>
     </Implementation>
+    <LineIds Name="Automat">
+      <LineId Id="3" Count="21" />
+      <LineId Id="293" Count="0" />
+      <LineId Id="25" Count="221" />
+      <LineId Id="2" Count="0" />
+    </LineIds>
   </POU>
 </TcPlcObject>
